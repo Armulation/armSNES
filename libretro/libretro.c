@@ -1840,7 +1840,7 @@ void retro_run(void) {
 
 	systemRunFrame();
 
-	// The filter runs on the CPU, or on the app's GPU with the standalone app's Vulkan driver.
+	// The filter runs on the CPU, or on the app's GPU with the standalone app's Vulkan or OpenGL driver.
 	// It stays on the CPU if crosshairs go over the filtered picture.
 	bool const gpuFiltered = filter && compositeGpu && !(inputGuns && crosshair);
 	if (outputReady) {

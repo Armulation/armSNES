@@ -1,9 +1,9 @@
 /* Copyright (c) 2026 Magnominus
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-// Decodes the NTSC and PAL filter (libretro/composite.c) on the GPU with the app's Vulkan driver.
+// Decodes the NTSC and PAL filter (libretro/composite.c) on the GPU with the app's Vulkan or OpenGL driver.
 // The core then sends its frames unfiltered (compositeGpu) and says how to decode each one
-// (compositeShown). The GPU decodes each new frame with the core's own tables (vk/composite.frag, the same
+// (compositeShown). The GPU decodes each new frame with the core's own tables (gfx/composite.frag, the same
 // way compositeLine does) into a picture of its own, three pixels per column and two rows per line, and
 // draws it the way the core's picture would be drawn.
 
@@ -12,7 +12,7 @@
 
 #include "../libretro/composite.h"
 
-#ifdef APP_VULKAN
+#ifdef APP_GFX
 
 #include "draw.h"
 
@@ -57,8 +57,8 @@ static bool start(GfxDevice* d) {
 	}
 	compositeStop();
 	C.device = d;
-	C.program = drawVkProgram(&(struct GfxProgramInfo) {
-		.fragment = { composite_frag, sizeof composite_frag },
+	C.program = drawGfxProgram(&(struct GfxProgramInfo) {
+		.fragment = GFX_CODE(composite_frag),
 		.bindings = { [0] = GFX_BIND_TEXTURE, [1] = GFX_BIND_STORAGE, [2] = GFX_BIND_STORAGE },
 		.constantBytes = sizeof(struct Constants),
 		.name = "the composite filter",
@@ -132,17 +132,17 @@ static bool decode(GfxDevice* d, const struct CompositeShown* s) {
 	return true;
 }
 
-bool compositePictureDrawVk(SDL_Rect to) {
+bool compositePictureDrawGfx(SDL_Rect to) {
 	// The core sends its next frames unfiltered for this to decode.
 	compositeGpu = !C.failed;
 	int w, h;
 	bool fresh;
-	drawVkPictureTexture(&w, &h, &fresh);
+	drawGfxPictureTexture(&w, &h, &fresh);
 	struct CompositeShown const s = compositeShown;
 	if (C.failed || s.mode == COMPOSITE_OFF || !s.picture || !s.width || !s.height) {
 		return false;
 	}
-	GfxDevice* const d = drawVkEffects();
+	GfxDevice* const d = drawGfxEffects();
 	if (!start(d)) {
 		return false;
 	}
@@ -153,7 +153,7 @@ bool compositePictureDrawVk(SDL_Rect to) {
 		compositeGpu = false;
 		return false;
 	}
-	drawVkTexture(C.decoded, to, settings.filter);
+	drawGfxTexture(C.decoded, to, settings.filter);
 	return true;
 }
 
@@ -162,7 +162,7 @@ bool compositePictureDrawVk(SDL_Rect to) {
 void compositeStop(void) {
 }
 
-bool compositePictureDrawVk(SDL_Rect to) {
+bool compositePictureDrawGfx(SDL_Rect to) {
 	(void) to;
 	return false;
 }
