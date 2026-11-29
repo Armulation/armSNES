@@ -1599,6 +1599,19 @@ static struct Area shownArea(void) {
 	                       (int) (part.height / yScale) };
 }
 
+bool compositeGpu;
+struct CompositeShown compositeShown;
+
+// Tells the app's GPU how to decode the frame shown, as filterFrame would have. decoded is set when the
+// frame went out unfiltered for the GPU to decode, and part is the part of it that's shown.
+static void giveComposite(bool decoded, const struct Shown* part) {
+	u32 const xScale = outputWidth / frameColumns, yScale = frameScaleY;
+	compositeShown = (struct CompositeShown) {
+		decoded ? filter : COMPOSITE_OFF, sys.pal, xScale == 2, yScale == 2, frameField, scanlines, framePicture, framePitch, frameColumns,
+		outputHeight, part->x / xScale, part->y / yScale, part->width / xScale, part->height / yScale,
+	};
+}
+
 // The largest picture the frontend was told of while a game is loaded: it never shrinks, as a frontend
 // remaking its buffers for a smaller one may still copy the last, larger picture into them.
 static unsigned toldWidth, toldHeight;
@@ -1827,8 +1840,11 @@ void retro_run(void) {
 
 	systemRunFrame();
 
+	// The filter runs on the CPU, or on the app's GPU with the standalone app's Vulkan driver.
+	// It stays on the CPU if crosshairs go over the filtered picture.
+	bool const gpuFiltered = filter && compositeGpu && !(inputGuns && crosshair);
 	if (outputReady) {
-		if (filter) {
+		if (filter && !gpuFiltered) {
 			filterFrame();
 		}
 		if (inputGuns && crosshair) {
@@ -1841,6 +1857,9 @@ void retro_run(void) {
 	const u16* picture = outputReady || !dupe ? (shown ? shown : output) : NULL;
 	struct Shown part = shownPart();
 	giveGeometry(&part);
+	if (outputReady) {
+		giveComposite(gpuFiltered, &part);
+	}
 	u32 pitch = shown ? shownPitch : OUTPUT_WIDTH;
 	videoRefresh(picture ? picture + part.y * pitch + part.x : NULL, part.width, part.height, pitch * sizeof(u16));
 	if (soundCount && (av & RETRO_AV_ENABLE_AUDIO)) {

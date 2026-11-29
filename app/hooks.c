@@ -23,7 +23,13 @@ static void start(void) {
 	libretroAnySize = true;
 }
 
+// From composite-vk.c, which runs the NTSC and PAL filter on the GPU under the Vulkan driver.
+bool compositePictureDrawVk(SDL_Rect to);
+void compositeStop(void);
+
 const struct AppHooks appHooks = {
 	.start = start,
+	.pictureDrawVk = compositePictureDrawVk,
+	.rendererGoing = compositeStop,
 	.cheevosConsole = cheevosConsole,
 };

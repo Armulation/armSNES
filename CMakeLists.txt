@@ -94,10 +94,21 @@ endif()
 # the core linked in, named by app.cmake
 option(ARMSNES_APP "Build armsnes, the standalone SDL2 app" OFF)
 if(ARMSNES_APP)
+	# The app's Vulkan driver (gfx) is built on C++. Without a C++ compiler the app draws with SDL's
+	# renderer only, and the NTSC and PAL filter runs on the CPU.
+	include(CheckLanguage)
+	check_language(CXX)
+	if(CMAKE_CXX_COMPILER)
+		enable_language(CXX)
+	endif()
 	add_subdirectory(armulators)
 	armulators_app(armsnes-app DESCRIPTOR ${CMAKE_CURRENT_SOURCE_DIR}/app.cmake
-		SOURCES libretro/libretro.c libretro/composite.c libretro/zip.c app/hooks.c INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src
+		SOURCES libretro/libretro.c libretro/composite.c libretro/zip.c app/hooks.c app/composite-vk.c INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src
 		LIBS armsnes armulators-libretro ZLIB::ZLIB m)
+	# Shader for the NTSC and PAL filter on the Vulkan driver (app/composite-vk.c).
+	if(ARMULATORS_APP_VULKAN)
+		armulators_spirv(armsnes-app ${CMAKE_CURRENT_SOURCE_DIR}/app/vk/composite.frag)
+	endif()
 endif()
 
 add_executable(coretest tests/coretest.c)
