@@ -16,9 +16,9 @@ if(MAGSNES_IPO AND MAGSNES_LTO)
 endif()
 add_compile_options(-O3 -Wall -Wextra -Wno-unused-parameter -fwrapv)
 
-# The Super Game Boy's Game Boy: armGB, magGBA's Game Boy core (armgb/, copied from magGBA's src/gb).
-file(GLOB ARMGB_SOURCES armgb/*.c)
-add_library(armgb STATIC ${ARMGB_SOURCES})
+# The Super Game Boy's Game Boy: magGB, magGBA's Game Boy core (maggb/, copied from magGBA's src/gb).
+file(GLOB MAGGB_SOURCES maggb/*.c)
+add_library(maggb STATIC ${MAGGB_SOURCES})
 
 # Fast mode's renderer, built once for each of its two threads, so each has registers and line buffers
 # of its own, and again for CPUs with AVX2 (empty where those aren't built).
@@ -65,7 +65,7 @@ add_library(magsnes STATIC
 )
 
 find_package(Threads REQUIRED)
-target_link_libraries(magsnes armgb Threads::Threads)
+target_link_libraries(magsnes maggb Threads::Threads)
 
 add_executable(snesrun tests/snesrun.c)
 target_link_libraries(snesrun magsnes)
@@ -73,7 +73,7 @@ target_link_libraries(snesrun magsnes)
 # snesrun-dot: the PPU drawing one dot at a time, the reference the spans are checked against.
 add_library(magsnes-dot STATIC EXCLUDE_FROM_ALL src/bus.c src/cheat.c src/cart.c src/cpu.c src/dsp.c src/input.c src/mix.c src/sha256.c src/ppu.c src/fastppu.c ${FASTPPU_OBJECTS} src/smp.c src/state.c src/system.c src/chips/necdsp.c src/chips/sa1.c src/chips/sa1fast.c src/chips/sa1block.c src/chips/gsu.c src/chips/cx4.c src/chips/spc7110.c src/chips/rtc.c src/chips/st018.c src/chips/bsx.c src/chips/sufami.c src/chips/icd.c src/chips/msu1.c src/chips/competition.c src/chips/pirate.c src/chips/sgb.c src/chips/obc1.c src/chips/sdd1.c)
 target_compile_definitions(magsnes-dot PRIVATE MAGSNES_DOT)
-target_link_libraries(magsnes-dot armgb Threads::Threads)
+target_link_libraries(magsnes-dot maggb Threads::Threads)
 add_executable(snesrun-dot EXCLUDE_FROM_ALL tests/snesrun.c)
 target_link_libraries(snesrun-dot magsnes-dot)
 

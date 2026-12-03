@@ -8,7 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// The Super Game Boy's Game Boy (sgb.c, on armGB).
+// The Super Game Boy's Game Boy (sgb.c, on magGB).
 
 bool sgbLoad(const unsigned char* rom, size_t size, const unsigned char* boot, size_t bootSize);
 void sgbUnload(void);
