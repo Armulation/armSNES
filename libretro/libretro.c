@@ -39,7 +39,7 @@ static void loadError(const char* format, ...) {
 	vsnprintf(text, sizeof(text), format, list);
 	va_end(list);
 	if (logPrintf) {
-		logPrintf(RETRO_LOG_ERROR, "magSNES: %s\n", text);
+		logPrintf(RETRO_LOG_ERROR, "armSNES: %s\n", text);
 	}
 	struct retro_message message = { text, 360 };
 	environment(RETRO_ENVIRONMENT_SET_MESSAGE, &message);
@@ -1073,7 +1073,7 @@ static void readPads(void) {
 	}
 }
 
-// A small cross where each gun points, its pixels inverted to show on any picture, as magNES draws it.
+// A small cross where each gun points, its pixels inverted to show on any picture, as armNES draws it.
 static void drawCrosshairs(void) {
 	u16* picture = (u16*) framePicture;
 	u32 xScale = outputWidth / frameColumns, yScale = frameScaleY;
@@ -1109,116 +1109,116 @@ static void drawCrosshairs(void) {
 	{ { "0%", NULL }, { "10%", NULL }, { "20%", NULL }, { "30%", NULL }, { "40%", NULL }, { "50%", NULL }, { "60%", NULL }, \
 	  { "70%", NULL }, { "80%", NULL }, { "90%", NULL }, { "100%", NULL }, { NULL, NULL } }
 #define VOICE_OPTION(n) \
-	{ "magsnes_volume_voice" #n, "Voice " #n " Volume", NULL, \
+	{ "armsnes_volume_voice" #n, "Voice " #n " Volume", NULL, \
 	  (n) == 1 ? "Each of the sound chip's eight voices. A voice's echo stays as loud." : NULL, NULL, "audio", VOLUME_VALUES, "100%" }
 
 // A layer's switch under Layer Selection, and a voice's or sound source's under Channel Selection
 #define LAYER_OPTION(key, name, info) \
-	{ "magsnes_layer_" key, name, NULL, info, NULL, "video", { { "Shown", NULL }, { "Hidden", NULL }, { NULL, NULL } }, "Shown" }
+	{ "armsnes_layer_" key, name, NULL, info, NULL, "video", { { "Shown", NULL }, { "Hidden", NULL }, { NULL, NULL } }, "Shown" }
 #define CHANNEL_OPTION(key, name) \
-	{ "magsnes_channel_" key, name, NULL, NULL, NULL, "audio", { { "On", NULL }, { "Off", NULL }, { NULL, NULL } }, "On" }
+	{ "armsnes_channel_" key, name, NULL, NULL, NULL, "audio", { { "On", NULL }, { "Off", NULL }, { NULL, NULL } }, "On" }
 
 // What's plugged into a port, for frontends without a controller menu of their own
 #define PORT_OPTION(n, a, b, c, d, e, f, g, h, i) \
-	{ "magsnes_port" n, "Port " n " Device", NULL, \
+	{ "armsnes_port" n, "Port " n " Device", NULL, \
 	  "What's plugged into the port. Shown where the frontend has no controller menu of its own.", NULL, "input", \
 	  { { a, NULL }, { b, NULL }, { c, NULL }, { d, NULL }, { e, NULL }, { f, NULL }, { g, NULL }, { h, NULL }, { i, NULL }, \
 	    { NULL, NULL } }, "SNES Controller" }
 
 static struct retro_core_option_v2_definition optionDefinitions[] = {
-	{ "magsnes_mode", "Mode", NULL,
+	{ "armsnes_mode", "Mode", NULL,
 		"Exact: clock for clock, as ares. Balanced: same results, faster. Fast: its own renderer, fastest; "
 		"differences too small to see. States load in any mode.",
 		NULL, "system", { { "Fast", NULL }, { "Balanced", NULL }, { "Exact", NULL }, { NULL, NULL } }, "Fast" },
-	{ "magsnes_threads", "Fast Mode Threads", NULL,
+	{ "armsnes_threads", "Fast Mode Threads", NULL,
 		"Fast mode's sound and picture on threads of their own. Picture Only keeps sound on the main thread; "
 		"Off keeps both there, for busy devices.",
 		NULL, "system", { { "All", NULL }, { "Picture Only", NULL }, { "Off", NULL }, { NULL, NULL } }, "All" },
-	{ "magsnes_frame_skip", "Frame Skip", NULL,
+	{ "armsnes_frame_skip", "Frame Skip", NULL,
 		"Skips drawing frames to keep up: Auto when sound runs short, or this many after each frame shown. "
 		"Fast mode only; not in netplay.",
 		NULL, "system", { { "Off", NULL }, { "Auto", NULL }, { "1", NULL }, { "2", NULL }, { "3", NULL }, { NULL, NULL } }, "Off" },
 #if defined(__x86_64__) || defined(__aarch64__)
-	{ "magsnes_sa1_recompiler", "SA-1 Recompiler", NULL,
+	{ "armsnes_sa1_recompiler", "SA-1 Recompiler", NULL,
 		"Fast mode runs the SA-1's busiest code as host code: same results, usually faster. Off runs it the "
 		"plain way.",
 		NULL, "system", { { "On", NULL }, { "Off", NULL }, { NULL, NULL } }, "On" },
 #endif
-	{ "magsnes_region", "Region", NULL,
+	{ "armsnes_region", "Region", NULL,
 		"NTSC (60 fps) or PAL (50 fps). Auto follows the game's header. Changing it restarts the game.",
 		NULL, "system", { { "Auto", NULL }, { "NTSC", NULL }, { "PAL", NULL }, { NULL, NULL } }, "Auto" },
-	{ "magsnes_power_on_ram", "Power-On RAM", NULL,
+	{ "armsnes_power_on_ram", "Power-On RAM", NULL,
 		"Work RAM at power-on: all zero (some unlicensed games and prototypes need it), or ares's stripes.",
 		NULL, "system", { { "Cleared", NULL }, { "Patterned", NULL }, { NULL, NULL } }, "Cleared" },
-	{ "magsnes_cpu_clock", "CPU Clock", NULL,
+	{ "armsnes_cpu_clock", "CPU Clock", NULL,
 		"Above 100%: less slowdown. Above 200%: some games don't start.",
 		NULL, "system", CLOCK_VALUES, "100%" },
-	{ "magsnes_superfx_clock", "Super FX Clock", NULL,
+	{ "armsnes_superfx_clock", "Super FX Clock", NULL,
 		"Above 100%: smoother frame rate in Super FX games.",
 		NULL, "system", CLOCK_VALUES, "100%" },
-	{ "magsnes_sa1_clock", "SA-1 Clock", NULL,
+	{ "armsnes_sa1_clock", "SA-1 Clock", NULL,
 		"Above 100%: less slowdown in SA-1 games.",
 		NULL, "system", CLOCK_VALUES, "100%" },
-	{ "magsnes_aspect", "Aspect Ratio", NULL,
+	{ "armsnes_aspect", "Aspect Ratio", NULL,
 		"The console's pixel shape (8:7, about 11:8 on PAL), 4:3 as on a TV, or square.",
 		NULL, "video", { { "8:7 PAR", "Console pixels (8:7)" }, { "4:3", NULL }, { "1:1", "Square pixels" }, { NULL, NULL } }, "8:7 PAR" },
-	{ "magsnes_overscan", "Overscan Lines", NULL,
+	{ "armsnes_overscan", "Overscan Lines", NULL,
 		"The 15 extra lines overscan games draw, hidden on NTSC TVs. Always shown on PAL.",
 		NULL, "video", { { "Hidden", NULL }, { "Shown", NULL }, { NULL, NULL } }, "Hidden" },
-	{ "magsnes_crop_vertical", "Crop Top and Bottom", NULL,
+	{ "armsnes_crop_vertical", "Crop Top and Bottom", NULL,
 		"Pixels hidden at the top and bottom.",
 		NULL, "video", { { "0", NULL }, { "4", NULL }, { "8", NULL }, { "12", NULL }, { "16", NULL }, { NULL, NULL } }, "0" },
-	{ "magsnes_crop_horizontal", "Crop Sides", NULL,
+	{ "armsnes_crop_horizontal", "Crop Sides", NULL,
 		"Pixels hidden at the left and right edges.",
 		NULL, "video", { { "0", NULL }, { "4", NULL }, { "8", NULL }, { "12", NULL }, { "16", NULL }, { NULL, NULL } }, "0" },
-	{ "magsnes_sgb_border", "Super Game Boy Border", NULL,
+	{ "armsnes_sgb_border", "Super Game Boy Border", NULL,
 		"The border around a Game Boy game, or the Game Boy screen alone.",
 		NULL, "video", { { "Shown", NULL }, { "Hidden", NULL }, { NULL, NULL } }, "Shown" },
-	{ "magsnes_deep_black_boost", "Deep Black Boost", NULL,
+	{ "armsnes_deep_black_boost", "Deep Black Boost", NULL,
 		"Darker dark colors, as a TV's gamma showed them (ares's option).",
 		NULL, "video", { { "Off", NULL }, { "On", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_hires_blend", "Hi-Res Blending", NULL,
+	{ "armsnes_hires_blend", "Hi-Res Blending", NULL,
 		"Averages each hi-res pixel pair, as a TV did; some see-through effects need it. Merge also makes the "
 		"picture 256 wide, for small screens.",
 		NULL, "video", { { "Off", NULL }, { "On", NULL }, { "Merge", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_filter", "NTSC/PAL Filter", NULL,
+	{ "armsnes_filter", "NTSC/PAL Filter", NULL,
 		"The picture as a TV decoded it: Composite (color fringes, blended dithering) or sharper S-Video. "
 		"Uses more CPU; turns HD Mode 7 off.",
 		NULL, "video", { { "Off", NULL }, { "Composite", NULL }, { "S-Video", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_scanlines", "Scanlines", NULL,
+	{ "armsnes_scanlines", "Scanlines", NULL,
 		"Dark rows between the filtered picture's lines, like a CRT. Best with integer scaling or a smooth "
 		"frontend filter.",
 		NULL, "video", { { "Off", NULL }, { "Light", NULL }, { "Medium", NULL }, { "Dark", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_hd_mode7", "HD Mode 7", NULL,
+	{ "armsnes_hd_mode7", "HD Mode 7", NULL,
 		"Draws Mode 7's rotated, scaled layer 2x to 8x finer. Each step costs much more time. 5x to 8x need "
 		"Enable HD Scales. Fast and Balanced modes.",
 		NULL, "video", { { "Off", NULL }, { "2x", NULL }, { "3x", NULL }, { "4x", NULL }, { "5x", NULL }, { "6x", NULL }, { "7x", NULL },
 		  { "8x", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_hd_scales", "Enable HD Scales", NULL,
+	{ "armsnes_hd_scales", "Enable HD Scales", NULL,
 		"Room for HD Mode 7 at 5x to 8x, about four times 4x's memory. Applies when a game next starts.",
 		NULL, "video", { { "Off", NULL }, { "On", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_hd_mode7_perspective", "HD Mode 7 Perspective Correction", NULL,
+	{ "armsnes_hd_mode7_perspective", "HD Mode 7 Perspective Correction", NULL,
 		"Smooths the slopes and horizon of tilted Mode 7 planes, as in racing games. Turn off if a game looks "
 		"wrong.",
 		NULL, "video", { { "On", NULL }, { "Off", NULL }, { NULL, NULL } }, "On" },
-	{ "magsnes_widescreen", "Widescreen", NULL,
+	{ "armsnes_widescreen", "Widescreen", NULL,
 		"Adds columns each side to fill a wider screen. Past the console's 256, layers show leftover video "
 		"memory: right on Mode 7 planes, often wrong elsewhere unless the game is patched. Fast and Balanced "
 		"modes; not with the Super Game Boy or interlaced pictures.",
 		NULL, "video", { { "Off", NULL }, { "16:10", NULL }, { "16:9", NULL }, { "2:1", NULL }, { "21:9", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_widescreen_layers", "Widescreen Layers", NULL,
+	{ "armsnes_widescreen_layers", "Widescreen Layers", NULL,
 		"Mode 7 only keeps other lines and status bars at console width, black at the sides. All widens every "
 		"line, for widescreen-patched games.",
 		NULL, "video", { { "Mode 7 only", NULL }, { "All", NULL }, { NULL, NULL } }, "Mode 7 only" },
-	{ "magsnes_widescreen_sprites", "Widescreen Sprites", NULL,
+	{ "armsnes_widescreen_sprites", "Widescreen Sprites", NULL,
 		"Sprites past the console's 256 columns: hidden as on the console, or shown. Games often park sprites "
 		"there.",
 		NULL, "video", { { "Hidden", NULL }, { "Shown", NULL }, { NULL, NULL } }, "Hidden" },
-	{ "magsnes_sprite_limit", "Sprite Limit", NULL,
+	{ "armsnes_sprite_limit", "Sprite Limit", NULL,
 		"The console shows 32 sprites (34 tiles) a line, causing flicker or gaps. No limit shows them all; "
 		"games still see the limit. Fast mode only.",
 		NULL, "video", { { "32 per line", NULL }, { "No limit", NULL }, { NULL, NULL } }, "32 per line" },
-	{ "magsnes_layer_selection", "Layer Selection", NULL,
+	{ "armsnes_layer_selection", "Layer Selection", NULL,
 		"Shows switches to hide backgrounds, sprites or color math, for ripping graphics. Only the picture "
 		"changes; run-ahead and states aren't affected.",
 		NULL, "video", { { "Off", NULL }, { "On", NULL }, { NULL, NULL } }, "Off" },
@@ -1228,15 +1228,15 @@ static struct retro_core_option_v2_definition optionDefinitions[] = {
 	LAYER_OPTION("bg4", "Background 4", NULL),
 	LAYER_OPTION("sprites", "Sprites", "Characters, enemies and shots."),
 	LAYER_OPTION("color_math", "Color Math", "Transparency and the other blends of the two screens. Hidden shows the main screen alone."),
-	{ "magsnes_interpolation", "Interpolation", NULL,
+	{ "armsnes_interpolation", "Interpolation", NULL,
 		"How the sound chip smooths samples: Gaussian as on the console, or sharper. The echo keeps the "
 		"console's.",
 		NULL, "audio", { { "Gaussian", NULL }, { "Cubic", NULL }, { "Linear", NULL }, { "None", NULL }, { NULL, NULL } }, "Gaussian" },
-	{ "magsnes_volume_gameboy", "Game Boy Volume", NULL, "The Super Game Boy's Game Boy sound.", NULL, "audio", VOLUME_VALUES, "100%" },
-	{ "magsnes_volume_msu1", "MSU-1 Volume", NULL, "An MSU-1 game's music and sound tracks.", NULL, "audio", VOLUME_VALUES, "100%" },
+	{ "armsnes_volume_gameboy", "Game Boy Volume", NULL, "The Super Game Boy's Game Boy sound.", NULL, "audio", VOLUME_VALUES, "100%" },
+	{ "armsnes_volume_msu1", "MSU-1 Volume", NULL, "An MSU-1 game's music and sound tracks.", NULL, "audio", VOLUME_VALUES, "100%" },
 	VOICE_OPTION(1), VOICE_OPTION(2), VOICE_OPTION(3), VOICE_OPTION(4),
 	VOICE_OPTION(5), VOICE_OPTION(6), VOICE_OPTION(7), VOICE_OPTION(8),
-	{ "magsnes_channel_selection", "Channel Selection", NULL,
+	{ "armsnes_channel_selection", "Channel Selection", NULL,
 		"Shows a switch per voice and sound source, for ripping music. A voice's echo still plays. Only the "
 		"sound changes; netplay, run-ahead and states aren't affected.",
 		NULL, "audio", { { "Off", NULL }, { "On", NULL }, { NULL, NULL } }, "Off" },
@@ -1244,63 +1244,63 @@ static struct retro_core_option_v2_definition optionDefinitions[] = {
 	CHANNEL_OPTION("voice1", "Voice 1"), CHANNEL_OPTION("voice2", "Voice 2"), CHANNEL_OPTION("voice3", "Voice 3"),
 	CHANNEL_OPTION("voice4", "Voice 4"), CHANNEL_OPTION("voice5", "Voice 5"), CHANNEL_OPTION("voice6", "Voice 6"),
 	CHANNEL_OPTION("voice7", "Voice 7"), CHANNEL_OPTION("voice8", "Voice 8"),
-	{ "magsnes_turbo_buttons", "Turbo Buttons", NULL,
+	{ "armsnes_turbo_buttons", "Turbo Buttons", NULL,
 		"Buttons that repeat while held. L3 and R3 are turbo L and R, and the right stick turbo A, B, X and Y "
 		"(Right Stick Turbo).",
 		NULL, "input", { { "Off", NULL }, { "A", NULL }, { "B", NULL }, { "X", NULL }, { "Y", NULL }, { "A and B", NULL },
 		{ "X and Y", NULL }, { "A, B, X and Y", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_turbo_period", "Turbo Button Period", NULL,
+	{ "armsnes_turbo_period", "Turbo Button Period", NULL,
 		"Frames per press while a turbo A, B, X or Y is held.",
 		NULL, "input", { { NULL, NULL } }, "4" },
-	{ "magsnes_turbo_period_lr", "Turbo L and R Period", NULL,
+	{ "armsnes_turbo_period_lr", "Turbo L and R Period", NULL,
 		"Frames per press while L3 or R3 is held.",
 		NULL, "input", { { NULL, NULL } }, "4" },
-	{ "magsnes_turbo_stick", "Right Stick Turbo", NULL,
+	{ "armsnes_turbo_stick", "Right Stick Turbo", NULL,
 		"The right stick as turbo A, B, X and Y, each in its pad direction. Turn off if brushing the stick "
 		"presses buttons. Not while aiming a gun or the mouse.",
 		NULL, "input", { { "On", NULL }, { "Off", NULL }, { NULL, NULL } }, "On" },
-	{ "magsnes_opposing", "Allow Opposing Directions", NULL,
+	{ "armsnes_opposing", "Allow Opposing Directions", NULL,
 		"Left and right, or up and down, at once, which a real pad can't do. Some games glitch.",
 		NULL, "input", { { "Off", NULL }, { "On", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_left_stick_dpad", "Left Stick as D-Pad", NULL, "The left stick presses the D-pad too. Off: the game ignores the left stick.",
+	{ "armsnes_left_stick_dpad", "Left Stick as D-Pad", NULL, "The left stick presses the D-pad too. Off: the game ignores the left stick.",
 		NULL, "input", { { "On", NULL }, { "Off", NULL }, { NULL, NULL } }, "On" },
 	PORT_OPTION("1", "SNES Controller", "SNES Mouse", "Super Multitap", "NTT Data Keypad", "Twin Tap", "None", NULL, NULL, NULL),
 	PORT_OPTION("2", "SNES Controller", "SNES Mouse", "Super Multitap", "NTT Data Keypad", "Twin Tap", "None", "Super Scope",
 		"Justifier", "Two Justifiers"),
-	{ "magsnes_rumble", "Rumble", NULL,
+	{ "armsnes_rumble", "Rumble", NULL,
 		"Pad rumble for homebrew that uses it; no SNES pad had rumble.",
 		NULL, "input", { { "Off", NULL }, { "On", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_gun_aim", "Light Gun Aim", "Aim",
+	{ "armsnes_gun_aim", "Light Gun Aim", "Aim",
 		"Right stick: moves or points the crosshair; R fires, L is the Super Scope's Cursor or the "
 		"Justifier's off-screen shot, Select is Turbo, Start pauses, R3 centers. Light gun: a light gun or "
 		"the mouse pointer aims. Mouse: the mouse moves it, its buttons fire. Touch always aims and fires.",
 		NULL, "aim", { { "Right stick (pan)", "Right stick (moves)" }, { "Right stick (absolute)", "Right stick (points)" },
 		{ "Light gun", NULL }, { "Mouse", NULL }, { NULL, NULL } }, "Right stick (pan)" },
-	{ "magsnes_crosshair", "Light Gun Crosshair", "Crosshair",
+	{ "armsnes_crosshair", "Light Gun Crosshair", "Crosshair",
 		"A cross where the Super Scope or Justifier points.",
 		NULL, "aim", { { "On", NULL }, { "Off", NULL }, { NULL, NULL } }, "On" },
-	{ "magsnes_aim_sensitivity", "Aim Sensitivity", "Sensitivity",
+	{ "armsnes_aim_sensitivity", "Aim Sensitivity", "Sensitivity",
 		"How fast the stick, mouse and touch drags move the crosshair or SNES Mouse. Hold L2 for finer aim.",
 		NULL, "aim", { { "25%", NULL }, { "50%", NULL }, { "75%", NULL }, { "100%", NULL }, { "150%", NULL },
 		{ "200%", NULL }, { "300%", NULL }, { NULL, NULL } }, "100%" },
-	{ "magsnes_stick_invert", "Aim Stick Invert", "Stick Invert",
+	{ "armsnes_stick_invert", "Aim Stick Invert", "Stick Invert",
 		"Inverts the right stick's aim: side to side, up and down, or both.",
 		NULL, "aim", { { "Off", NULL }, { "Horizontal", NULL }, { "Vertical", NULL }, { "Both", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_motion_sensor", "Light Gun Motion", "Motion",
+	{ "armsnes_motion_sensor", "Light Gun Motion", "Motion",
 		"Device motion moves the crosshair from where the stick aims: gyroscope (turning) or accelerometer "
 		"(tilting). R3 sets how you hold it as the middle.",
 		NULL, "aim", { { "Off", NULL }, { "Gyroscope", NULL }, { "Accelerometer", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_motion_range", "Light Gun Motion Range", "Motion Range",
+	{ "armsnes_motion_range", "Light Gun Motion Range", "Motion Range",
 		"Whole screen, to aim by motion alone, or a quarter either way, for fine aim on top of the stick.",
 		NULL, "aim", { { "Whole screen", NULL }, { "Fine", NULL }, { NULL, NULL } }, "Whole screen" },
-	{ "magsnes_motion_sensitivity", "Light Gun Motion Sensitivity", "Motion Sensitivity",
+	{ "armsnes_motion_sensitivity", "Light Gun Motion Sensitivity", "Motion Sensitivity",
 		"How far to turn or tilt for a full sweep: about 20 degrees at 100%, less above.",
 		NULL, "aim", { { "25%", NULL }, { "50%", NULL }, { "75%", NULL }, { "100%", NULL }, { "150%", NULL },
 		{ "200%", NULL }, { "300%", NULL }, { NULL, NULL } }, "100%" },
-	{ "magsnes_motion_invert", "Light Gun Motion Invert", "Motion Invert",
+	{ "armsnes_motion_invert", "Light Gun Motion Invert", "Motion Invert",
 		"Inverts the motion's aim: side to side, up and down, or both.",
 		NULL, "aim", { { "Off", NULL }, { "Horizontal", NULL }, { "Vertical", NULL }, { "Both", NULL }, { NULL, NULL } }, "Off" },
-	{ "magsnes_motion_rotation", "Light Gun Motion Sensor Rotation", "Motion Sensor Rotation",
+	{ "armsnes_motion_rotation", "Light Gun Motion Sensor Rotation", "Motion Sensor Rotation",
 		"Rotates the sensor to match the screen if aim goes the wrong way. Usually 0 degrees in the app, "
 		"often 90 in RetroArch.",
 		NULL, "aim", { { "0", "0 degrees" }, { "90", "90 degrees" }, { "180", "180 degrees" }, { "270", "270 degrees" },
@@ -1325,61 +1325,61 @@ static struct retro_core_options_v2 options = { categories, optionDefinitions };
 // Options for chips and controllers the game doesn't have are hidden.
 static bool showOptions(void) {
 	bool guns = !loaded || inputGuns, mouse = !loaded || inputDevice[0] == DEVICE_MOUSE || inputDevice[1] == DEVICE_MOUSE;
-	bool stick = guns && (optionIs(environment, "magsnes_gun_aim", "Right stick (pan)") ||
-	                      optionIs(environment, "magsnes_gun_aim", "Right stick (absolute)"));
-	bool motion = stick && !optionIs(environment, "magsnes_motion_sensor", "Off");
-	bool wide = !optionIs(environment, "magsnes_mode", "Exact") && !optionIs(environment, "magsnes_widescreen", "Off") &&
+	bool stick = guns && (optionIs(environment, "armsnes_gun_aim", "Right stick (pan)") ||
+	                      optionIs(environment, "armsnes_gun_aim", "Right stick (absolute)"));
+	bool motion = stick && !optionIs(environment, "armsnes_motion_sensor", "Off");
+	bool wide = !optionIs(environment, "armsnes_mode", "Exact") && !optionIs(environment, "armsnes_widescreen", "Off") &&
 	            !(loaded && cart.icd);
-	bool layers = optionIs(environment, "magsnes_layer_selection", "On");
-	bool channels = optionIs(environment, "magsnes_channel_selection", "On");
+	bool layers = optionIs(environment, "armsnes_layer_selection", "On");
+	bool channels = optionIs(environment, "armsnes_channel_selection", "On");
 	const struct {
 		const char* key;
 		bool show;
 	} shown[] = {
-		{ "magsnes_threads", !optionIs(environment, "magsnes_mode", "Balanced") && !optionIs(environment, "magsnes_mode", "Exact") },
-		{ "magsnes_frame_skip", !optionIs(environment, "magsnes_mode", "Balanced") && !optionIs(environment, "magsnes_mode", "Exact") },
-		{ "magsnes_sa1_recompiler", !optionIs(environment, "magsnes_mode", "Balanced") && !optionIs(environment, "magsnes_mode", "Exact") },
-		{ "magsnes_hd_mode7", !optionIs(environment, "magsnes_mode", "Exact") && optionIs(environment, "magsnes_filter", "Off") },
-		{ "magsnes_hd_scales", !optionIs(environment, "magsnes_mode", "Exact") && optionIs(environment, "magsnes_filter", "Off") },
-		{ "magsnes_hd_mode7_perspective", !optionIs(environment, "magsnes_mode", "Exact") && optionIs(environment, "magsnes_filter", "Off") &&
-		                                      !optionIs(environment, "magsnes_hd_mode7", "Off") },
-		{ "magsnes_scanlines", !optionIs(environment, "magsnes_filter", "Off") },
-		{ "magsnes_sprite_limit", !optionIs(environment, "magsnes_mode", "Balanced") && !optionIs(environment, "magsnes_mode", "Exact") },
-		{ "magsnes_widescreen", !optionIs(environment, "magsnes_mode", "Exact") },
-		{ "magsnes_widescreen_layers", wide },
-		{ "magsnes_widescreen_sprites", wide },
-		{ "magsnes_superfx_clock", !loaded || cart.gsu },
-		{ "magsnes_sa1_clock", !loaded || cart.sa1 },
-		{ "magsnes_gun_aim", guns },
-		{ "magsnes_crosshair", guns },
-		{ "magsnes_aim_sensitivity", mouse || (guns && !optionIs(environment, "magsnes_gun_aim", "Light gun")) },
-		{ "magsnes_stick_invert", mouse || stick },
-		{ "magsnes_motion_sensor", stick },
-		{ "magsnes_motion_range", motion },
-		{ "magsnes_motion_sensitivity", motion },
-		{ "magsnes_motion_invert", motion },
-		{ "magsnes_motion_rotation", motion },
-		{ "magsnes_volume_gameboy", !loaded || cart.icd },
-		{ "magsnes_volume_msu1", !loaded || cart.msu1 },
-		{ "magsnes_sgb_border", !loaded || cart.icd },
-		{ "magsnes_port1", !portsChosen },
-		{ "magsnes_port2", !portsChosen },
-		{ "magsnes_layer_bg1", layers },
-		{ "magsnes_layer_bg2", layers },
-		{ "magsnes_layer_bg3", layers },
-		{ "magsnes_layer_bg4", layers },
-		{ "magsnes_layer_sprites", layers },
-		{ "magsnes_layer_color_math", layers },
-		{ "magsnes_channel_voice1", channels },
-		{ "magsnes_channel_voice2", channels },
-		{ "magsnes_channel_voice3", channels },
-		{ "magsnes_channel_voice4", channels },
-		{ "magsnes_channel_voice5", channels },
-		{ "magsnes_channel_voice6", channels },
-		{ "magsnes_channel_voice7", channels },
-		{ "magsnes_channel_voice8", channels },
-		{ "magsnes_channel_gameboy", channels && (!loaded || cart.icd) },
-		{ "magsnes_channel_msu1", channels && (!loaded || cart.msu1) },
+		{ "armsnes_threads", !optionIs(environment, "armsnes_mode", "Balanced") && !optionIs(environment, "armsnes_mode", "Exact") },
+		{ "armsnes_frame_skip", !optionIs(environment, "armsnes_mode", "Balanced") && !optionIs(environment, "armsnes_mode", "Exact") },
+		{ "armsnes_sa1_recompiler", !optionIs(environment, "armsnes_mode", "Balanced") && !optionIs(environment, "armsnes_mode", "Exact") },
+		{ "armsnes_hd_mode7", !optionIs(environment, "armsnes_mode", "Exact") && optionIs(environment, "armsnes_filter", "Off") },
+		{ "armsnes_hd_scales", !optionIs(environment, "armsnes_mode", "Exact") && optionIs(environment, "armsnes_filter", "Off") },
+		{ "armsnes_hd_mode7_perspective", !optionIs(environment, "armsnes_mode", "Exact") && optionIs(environment, "armsnes_filter", "Off") &&
+		                                      !optionIs(environment, "armsnes_hd_mode7", "Off") },
+		{ "armsnes_scanlines", !optionIs(environment, "armsnes_filter", "Off") },
+		{ "armsnes_sprite_limit", !optionIs(environment, "armsnes_mode", "Balanced") && !optionIs(environment, "armsnes_mode", "Exact") },
+		{ "armsnes_widescreen", !optionIs(environment, "armsnes_mode", "Exact") },
+		{ "armsnes_widescreen_layers", wide },
+		{ "armsnes_widescreen_sprites", wide },
+		{ "armsnes_superfx_clock", !loaded || cart.gsu },
+		{ "armsnes_sa1_clock", !loaded || cart.sa1 },
+		{ "armsnes_gun_aim", guns },
+		{ "armsnes_crosshair", guns },
+		{ "armsnes_aim_sensitivity", mouse || (guns && !optionIs(environment, "armsnes_gun_aim", "Light gun")) },
+		{ "armsnes_stick_invert", mouse || stick },
+		{ "armsnes_motion_sensor", stick },
+		{ "armsnes_motion_range", motion },
+		{ "armsnes_motion_sensitivity", motion },
+		{ "armsnes_motion_invert", motion },
+		{ "armsnes_motion_rotation", motion },
+		{ "armsnes_volume_gameboy", !loaded || cart.icd },
+		{ "armsnes_volume_msu1", !loaded || cart.msu1 },
+		{ "armsnes_sgb_border", !loaded || cart.icd },
+		{ "armsnes_port1", !portsChosen },
+		{ "armsnes_port2", !portsChosen },
+		{ "armsnes_layer_bg1", layers },
+		{ "armsnes_layer_bg2", layers },
+		{ "armsnes_layer_bg3", layers },
+		{ "armsnes_layer_bg4", layers },
+		{ "armsnes_layer_sprites", layers },
+		{ "armsnes_layer_color_math", layers },
+		{ "armsnes_channel_voice1", channels },
+		{ "armsnes_channel_voice2", channels },
+		{ "armsnes_channel_voice3", channels },
+		{ "armsnes_channel_voice4", channels },
+		{ "armsnes_channel_voice5", channels },
+		{ "armsnes_channel_voice6", channels },
+		{ "armsnes_channel_voice7", channels },
+		{ "armsnes_channel_voice8", channels },
+		{ "armsnes_channel_gameboy", channels && (!loaded || cart.icd) },
+		{ "armsnes_channel_msu1", channels && (!loaded || cart.msu1) },
 	};
 	for (size_t i = 0; i < sizeof(shown) / sizeof(*shown); ++i) {
 		struct retro_core_option_display display = { shown[i].key, shown[i].show };
@@ -1423,7 +1423,7 @@ enum { TURBO_FEWEST = 2, TURBO_MOST = 60 };
 void retro_set_environment(retro_environment_t callback) {
 	environment = callback;
 	for (struct retro_core_option_v2_definition* d = optionDefinitions; d->key; ++d) {
-		if (!strcmp(d->key, "magsnes_turbo_period") || !strcmp(d->key, "magsnes_turbo_period_lr")) {
+		if (!strcmp(d->key, "armsnes_turbo_period") || !strcmp(d->key, "armsnes_turbo_period_lr")) {
 			static char periods[TURBO_MOST - TURBO_FEWEST + 1][4];
 			static char labels[TURBO_MOST - TURBO_FEWEST + 1][12];
 			for (int i = 0; i <= TURBO_MOST - TURBO_FEWEST; ++i) {
@@ -1509,7 +1509,7 @@ void retro_deinit(void) {
 
 void retro_get_system_info(struct retro_system_info* info) {
 	memset(info, 0, sizeof(*info));
-	info->library_name = "magSNES";
+	info->library_name = "armSNES";
 	info->library_version = "1.1";
 	info->valid_extensions = "sfc|smc|bs|st|gb|gbc";
 	info->need_fullpath = false;
@@ -1704,7 +1704,7 @@ void retro_set_controller_port_device(unsigned port, unsigned device) {
 
 static void readPortOptions(void) {
 	for (unsigned port = 0; port < 2 && !portsChosen; ++port) {
-		const char* name = optionValue(environment, port ? "magsnes_port2" : "magsnes_port1");
+		const char* name = optionValue(environment, port ? "armsnes_port2" : "armsnes_port1");
 		for (int n = 0; name && n < (port ? 9 : 6); ++n) {
 			if (!strcmp(name, portDevices[n].desc) && portOptionDevice[port] != (int) portDevices[n].id) {
 				portOptionDevice[port] = (int) portDevices[n].id;
@@ -1900,8 +1900,8 @@ static u8 clockOption(const char* key) {
 // A volume, 0 while its channel is switched off under Channel Selection.
 static u8 volumeOption(const char* key, const char* channel) {
 	char channelKey[40];
-	snprintf(channelKey, sizeof(channelKey), "magsnes_channel_%s", channel);
-	if (optionIs(environment, "magsnes_channel_selection", "On") && optionIs(environment, channelKey, "Off")) {
+	snprintf(channelKey, sizeof(channelKey), "armsnes_channel_%s", channel);
+	if (optionIs(environment, "armsnes_channel_selection", "On") && optionIs(environment, channelKey, "Off")) {
 		return 0;
 	}
 	const char* value = optionValue(environment, key);
@@ -1910,7 +1910,7 @@ static u8 volumeOption(const char* key, const char* channel) {
 }
 
 static bool regionPal(void) {
-	return optionIs(environment, "magsnes_region", "PAL") || (cart.pal && !optionIs(environment, "magsnes_region", "NTSC"));
+	return optionIs(environment, "armsnes_region", "PAL") || (cart.pal && !optionIs(environment, "armsnes_region", "NTSC"));
 }
 
 static u32 periodOption(const char* key) {
@@ -1920,7 +1920,7 @@ static u32 periodOption(const char* key) {
 }
 
 static void readOptions(void) {
-	struct retro_variable mode = { "magsnes_mode", NULL };
+	struct retro_variable mode = { "armsnes_mode", NULL };
 	const char* value = environment(RETRO_ENVIRONMENT_GET_VARIABLE, &mode) && mode.value ? mode.value : "Fast";
 	bool exact = !strcmp(value, "Exact"), balanced = !exact, fast = !exact && strcmp(value, "Balanced");
 	if (balanced != systemBalanced || fast != systemFast) {
@@ -1931,19 +1931,19 @@ static void readOptions(void) {
 	}
 	// Fast mode's threads: the sound's and the picture's, the picture's only, or none, for devices whose
 	// cores are busy.
-	systemRecompiler = !optionIs(environment, "magsnes_sa1_recompiler", "Off");
-	struct retro_variable threads = { "magsnes_threads", NULL };
+	systemRecompiler = !optionIs(environment, "armsnes_sa1_recompiler", "Off");
+	struct retro_variable threads = { "armsnes_threads", NULL };
 	const char* threading = environment(RETRO_ENVIRONMENT_GET_VARIABLE, &threads) && threads.value ? threads.value : "All";
 	// All: as many as the cores the frontend gives the core allow, the sound's with three or more.
 	unsigned cores = fastPpuCores();
 	systemSoundThread = !strcmp(threading, "All") && cores >= 3;
 	systemPictureThread = strcmp(threading, "Off") != 0 && cores >= 2;
-	struct retro_variable variable = { "magsnes_power_on_ram", NULL };
+	struct retro_variable variable = { "armsnes_power_on_ram", NULL };
 	systemClearPowerOn = !environment(RETRO_ENVIRONMENT_GET_VARIABLE, &variable) || !variable.value ||
 	                     strcmp(variable.value, "Patterned");
-	systemCpuClock = clockOption("magsnes_cpu_clock");
-	systemGsuClock = clockOption("magsnes_superfx_clock");
-	systemSa1Clock = clockOption("magsnes_sa1_clock");
+	systemCpuClock = clockOption("armsnes_cpu_clock");
+	systemGsuClock = clockOption("armsnes_superfx_clock");
+	systemSa1Clock = clockOption("armsnes_sa1_clock");
 	static const struct OptionChoice turbo[] = {
 		{ "A", 1 << RETRO_DEVICE_ID_JOYPAD_A },
 		{ "B", 1 << RETRO_DEVICE_ID_JOYPAD_B },
@@ -1953,10 +1953,10 @@ static void readOptions(void) {
 		{ "X and Y", 1 << RETRO_DEVICE_ID_JOYPAD_X | 1 << RETRO_DEVICE_ID_JOYPAD_Y },
 		{ "A, B, X and Y", 1 << RETRO_DEVICE_ID_JOYPAD_A | 1 << RETRO_DEVICE_ID_JOYPAD_B | 1 << RETRO_DEVICE_ID_JOYPAD_X | 1 << RETRO_DEVICE_ID_JOYPAD_Y },
 	};
-	turboButtons = (u16) optionChoice(environment, "magsnes_turbo_buttons", turbo, sizeof(turbo) / sizeof(*turbo), 0);
-	turboPeriod = periodOption("magsnes_turbo_period");
-	turboPeriodLR = periodOption("magsnes_turbo_period_lr");
-	bool stick = !optionIs(environment, "magsnes_turbo_stick", "Off");
+	turboButtons = (u16) optionChoice(environment, "armsnes_turbo_buttons", turbo, sizeof(turbo) / sizeof(*turbo), 0);
+	turboPeriod = periodOption("armsnes_turbo_period");
+	turboPeriodLR = periodOption("armsnes_turbo_period_lr");
+	bool stick = !optionIs(environment, "armsnes_turbo_stick", "Off");
 	if (stick != turboStick) {
 		turboStick = stick;
 		if (loaded) {
@@ -1972,35 +1972,35 @@ static void readOptions(void) {
 		environment(RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &av);
 	}
 	static const struct OptionChoice aspects[] = { { "8:7 PAR", ASPECT_PAR }, { "4:3", ASPECT_4_3 }, { "1:1", ASPECT_SQUARE } };
-	aspect = optionChoice(environment, "magsnes_aspect", aspects, 3, ASPECT_PAR);
-	overscanShown = optionIs(environment, "magsnes_overscan", "Shown");
-	const char* crop = optionValue(environment, "magsnes_crop_vertical");
+	aspect = optionChoice(environment, "armsnes_aspect", aspects, 3, ASPECT_PAR);
+	overscanShown = optionIs(environment, "armsnes_overscan", "Shown");
+	const char* crop = optionValue(environment, "armsnes_crop_vertical");
 	cropTopBottom = crop ? (u32) atoi(crop) % 17 : 0;
-	crop = optionValue(environment, "magsnes_crop_horizontal");
+	crop = optionValue(environment, "armsnes_crop_horizontal");
 	cropSides = crop ? (u32) atoi(crop) % 17 : 0;
-	sgbBorderHidden = optionIs(environment, "magsnes_sgb_border", "Hidden");
-	ppuNoSpriteLimit = optionIs(environment, "magsnes_sprite_limit", "No limit");
+	sgbBorderHidden = optionIs(environment, "armsnes_sgb_border", "Hidden");
+	ppuNoSpriteLimit = optionIs(environment, "armsnes_sprite_limit", "No limit");
 	static const char* const layerKeys[6] = { "bg1", "bg2", "bg3", "bg4", "sprites", "color_math" };
 	ppuHidden = 0;
-	for (u32 n = 0; n < 6 && optionIs(environment, "magsnes_layer_selection", "On"); ++n) {
+	for (u32 n = 0; n < 6 && optionIs(environment, "armsnes_layer_selection", "On"); ++n) {
 		char layerKey[40];
-		snprintf(layerKey, sizeof(layerKey), "magsnes_layer_%s", layerKeys[n]);
+		snprintf(layerKey, sizeof(layerKey), "armsnes_layer_%s", layerKeys[n]);
 		ppuHidden |= optionIs(environment, layerKey, "Hidden") << n;
 	}
 	static const struct OptionChoice hdScales[] = { { "2x", 2 }, { "3x", 3 }, { "4x", 4 }, { "5x", 5 }, { "6x", 6 }, { "7x", 7 }, { "8x", 8 } };
 	static const struct OptionChoice filters[] = { { "Composite", COMPOSITE }, { "S-Video", COMPOSITE_SVIDEO } };
-	filter = optionChoice(environment, "magsnes_filter", filters, 2, COMPOSITE_OFF);
+	filter = optionChoice(environment, "armsnes_filter", filters, 2, COMPOSITE_OFF);
 	static const struct OptionChoice darkness[] = { { "Light", 192 }, { "Medium", 128 }, { "Dark", 64 } };
-	scanlines = (u32) optionChoice(environment, "magsnes_scanlines", darkness, 3, 256);
-	ppuHdPerspective = !optionIs(environment, "magsnes_hd_mode7_perspective", "Off");
-	hdScale = ppuHdScale = filter ? 0 : (u8) optionChoice(environment, "magsnes_hd_mode7", hdScales, 7, 0);
+	scanlines = (u32) optionChoice(environment, "armsnes_scanlines", darkness, 3, 256);
+	ppuHdPerspective = !optionIs(environment, "armsnes_hd_mode7_perspective", "Off");
+	hdScale = ppuHdScale = filter ? 0 : (u8) optionChoice(environment, "armsnes_hd_mode7", hdScales, 7, 0);
 	if (hdScale > hdMost) {
 		hdScale = ppuHdScale = hdMost;
 	}
 	// Widescreen: the columns each side that make the picture that wide, by the pixels' shape, rounded to
 	// 16.
 	static const struct OptionChoice ratios[] = { { "16:10", 1600 }, { "16:9", 1778 }, { "2:1", 2000 }, { "21:9", 2333 } };
-	int ratio = optionChoice(environment, "magsnes_widescreen", ratios, 4, 0);
+	int ratio = optionChoice(environment, "armsnes_widescreen", ratios, 4, 0);
 	u32 columns = 256;
 	if (ratio && systemBalanced && !cart.icd) {
 		double lines = regionPal() ? 239.0 : 224.0;
@@ -2009,8 +2009,8 @@ static void readOptions(void) {
 		side = side < 0 ? 0 : side > FAST_PPU_WIDE_MOST ? FAST_PPU_WIDE_MOST : side;
 		columns = 256 + 2 * (u32) side;
 	}
-	ppuWideAll = optionIs(environment, "magsnes_widescreen_layers", "All");
-	ppuWideSprites = optionIs(environment, "magsnes_widescreen_sprites", "Shown");
+	ppuWideAll = optionIs(environment, "armsnes_widescreen_layers", "All");
+	ppuWideSprites = optionIs(environment, "armsnes_widescreen_sprites", "Shown");
 	wideColumns = columns;
 	ppuWide = (u8) ((columns - 256) / 2);
 	// A larger picture than the room told: in RetroArch, as large as fits (HD Mode 7's scale lowered,
@@ -2053,33 +2053,33 @@ static void readOptions(void) {
 	}
 	hdPitch = wideColumns * (hdScale > 2 ? hdScale : 2);
 	static const struct OptionChoice skips[] = { { "Auto", -1 }, { "1", 1 }, { "2", 2 }, { "3", 3 } };
-	frameSkip = optionChoice(environment, "magsnes_frame_skip", skips, 4, 0);
+	frameSkip = optionChoice(environment, "armsnes_frame_skip", skips, 4, 0);
 	// Frame Skip's Auto and the sound thread's going on past a frame (systemSoundLate) both look at it.
 	struct retro_audio_buffer_status_callback status = { soundBufferStatus };
 	if (!environment(RETRO_ENVIRONMENT_SET_AUDIO_BUFFER_STATUS_CALLBACK, &status) && frameSkip < 0) {
 		frameSkip = 0;
 	}
 	static const struct OptionChoice blends[] = { { "On", BLEND_ON }, { "Merge", BLEND_MERGE } };
-	hiresBlend = optionChoice(environment, "magsnes_hires_blend", blends, 2, BLEND_OFF);
-	bool boost = optionIs(environment, "magsnes_deep_black_boost", "On");
+	hiresBlend = optionChoice(environment, "armsnes_hires_blend", blends, 2, BLEND_OFF);
+	bool boost = optionIs(environment, "armsnes_deep_black_boost", "On");
 	if (boost != deepBlackBoost) {
 		deepBlackBoost = boost;
 		makeColors();
 	}
 	static const struct OptionChoice interpolations[] = {
 		{ "Cubic", INTERPOLATE_CUBIC }, { "Linear", INTERPOLATE_LINEAR }, { "None", INTERPOLATE_NONE } };
-	dspInterpolation = (u8) optionChoice(environment, "magsnes_interpolation", interpolations, 3, INTERPOLATE_GAUSSIAN);
+	dspInterpolation = (u8) optionChoice(environment, "armsnes_interpolation", interpolations, 3, INTERPOLATE_GAUSSIAN);
 	for (int n = 0; n < 8; ++n) {
 		char key[32], channel[8];
-		snprintf(key, sizeof(key), "magsnes_volume_voice%d", n + 1);
+		snprintf(key, sizeof(key), "armsnes_volume_voice%d", n + 1);
 		snprintf(channel, sizeof(channel), "voice%d", n + 1);
 		dspVoiceVolume[n] = volumeOption(key, channel);
 	}
-	dspGameBoyVolume = volumeOption("magsnes_volume_gameboy", "gameboy");
-	dspMsu1Volume = volumeOption("magsnes_volume_msu1", "msu1");
+	dspGameBoyVolume = volumeOption("armsnes_volume_gameboy", "gameboy");
+	dspMsu1Volume = volumeOption("armsnes_volume_msu1", "msu1");
 	dspListenUpdate();
-	allowOpposing = optionIs(environment, "magsnes_opposing", "On");
-	bool leftStick = !optionIs(environment, "magsnes_left_stick_dpad", "Off");
+	allowOpposing = optionIs(environment, "armsnes_opposing", "On");
+	bool leftStick = !optionIs(environment, "armsnes_left_stick_dpad", "Off");
 	if (leftStick != leftStickDpad) {
 		leftStickDpad = leftStick;
 		if (loaded) {
@@ -2087,7 +2087,7 @@ static void readOptions(void) {
 		}
 	}
 	readPortOptions();
-	bool rumbleOn = optionIs(environment, "magsnes_rumble", "On");
+	bool rumbleOn = optionIs(environment, "armsnes_rumble", "On");
 	if (inputRumbleOn && !rumbleOn) {
 		inputRumble(0, 0, 0);
 		inputRumble(1, 0, 0);
@@ -2095,20 +2095,20 @@ static void readOptions(void) {
 	inputRumbleOn = rumbleOn;
 	static const struct OptionChoice aims[] = {
 		{ "Right stick (absolute)", AIM_STICK }, { "Light gun", AIM_LIGHT_GUN }, { "Mouse", AIM_MOUSE } };
-	gunAim = optionChoice(environment, "magsnes_gun_aim", aims, 3, AIM_STICK_PAN);
+	gunAim = optionChoice(environment, "armsnes_gun_aim", aims, 3, AIM_STICK_PAN);
 	static const struct OptionChoice speeds[] = {
 		{ "25%", 25 }, { "50%", 50 }, { "75%", 75 }, { "150%", 150 }, { "200%", 200 }, { "300%", 300 } };
-	aimSpeed = optionChoice(environment, "magsnes_aim_sensitivity", speeds, 6, 100);
-	motionSpeed = optionChoice(environment, "magsnes_motion_sensitivity", speeds, 6, 100);
+	aimSpeed = optionChoice(environment, "armsnes_aim_sensitivity", speeds, 6, 100);
+	motionSpeed = optionChoice(environment, "armsnes_motion_sensitivity", speeds, 6, 100);
 	static const struct OptionChoice inverts[] = { { "Horizontal", 1 }, { "Vertical", 2 }, { "Both", 3 } };
-	stickInvert = optionChoice(environment, "magsnes_stick_invert", inverts, 3, 0);
-	motionInvert = optionChoice(environment, "magsnes_motion_invert", inverts, 3, 0);
+	stickInvert = optionChoice(environment, "armsnes_stick_invert", inverts, 3, 0);
+	motionInvert = optionChoice(environment, "armsnes_motion_invert", inverts, 3, 0);
 	static const struct OptionChoice sensors[] = { { "Gyroscope", SENSOR_GYROSCOPE }, { "Accelerometer", SENSOR_ACCELEROMETER } };
-	motionSensor = optionChoice(environment, "magsnes_motion_sensor", sensors, 2, SENSOR_OFF);
-	motionWhole = !optionIs(environment, "magsnes_motion_range", "Fine");
+	motionSensor = optionChoice(environment, "armsnes_motion_sensor", sensors, 2, SENSOR_OFF);
+	motionWhole = !optionIs(environment, "armsnes_motion_range", "Fine");
 	static const struct OptionChoice rotations[] = { { "90", 1 }, { "180", 2 }, { "270", 3 } };
-	motionRotation = optionChoice(environment, "magsnes_motion_rotation", rotations, 3, 0);
-	struct retro_variable cross = { "magsnes_crosshair", NULL };
+	motionRotation = optionChoice(environment, "armsnes_motion_rotation", rotations, 3, 0);
+	struct retro_variable cross = { "armsnes_crosshair", NULL };
 	crosshair = !environment(RETRO_ENVIRONMENT_GET_VARIABLE, &cross) || !cross.value || strcmp(cross.value, "Off");
 }
 
@@ -2172,7 +2172,7 @@ static bool loadFinish(const char* gamePath) {
 		rumble.set_rumble_state = NULL;
 	}
 
-	hdMost = optionIs(environment, "magsnes_hd_scales", "On") ? 8 : 4;
+	hdMost = optionIs(environment, "armsnes_hd_scales", "On") ? 8 : 4;
 	hdAllocate();
 	readOptions();
 	systemLoad(regionPal());

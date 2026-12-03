@@ -182,7 +182,7 @@ static void powerOnRam(struct GB* gb) {
 // The state the boot ROM leaves (Pan Docs, "Power Up Sequence").
 // VRAM as the original Game Boy's boot ROM leaves it (Pan Docs, Power Up Sequence): the header's logo,
 // each bit made 2x2, in tiles 1-24 from $8010, the (R) mark in tile $19, and both on the map. A Sachen
-// cartridge shows the boot ROM its own logo through its scrambled address lines (magGBA's): the first
+// cartridge shows the boot ROM its own logo through its scrambled address lines (armGBA's): the first
 // kind's from a half page up.
 static void bootLogo(struct GB* gb) {
 	static const uint8_t mark[8] = { 0x3C, 0x42, 0xB9, 0xA5, 0xB9, 0xA5, 0x42, 0x3C };

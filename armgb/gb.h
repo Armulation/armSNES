@@ -142,7 +142,7 @@ enum GBVariant {
 	GB_VAST_FAME,
 };
 
-// Vast Fame's protection (magGBA's, after taizou's findings in hhugboy): MBC5 with a lock set up by
+// Vast Fame's protection (armGBA's, after taizou's findings in hhugboy): MBC5 with a lock set up by
 // writes to $6000-$7FFF, each turning a running value right a bit and XORing the byte into it, stored
 // by address. With them the game arms a read of a ROM address that makes the next one to four ROM reads
 // give bytes it supplied, and bank 0 from an address up read from another bank. The running value

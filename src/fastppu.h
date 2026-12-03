@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 Magnominus
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
-#ifndef MAGSNES_FASTPPU_H
-#define MAGSNES_FASTPPU_H
+#ifndef ARMSNES_FASTPPU_H
+#define ARMSNES_FASTPPU_H
 
 #include <stdbool.h>
 #include <stdint.h>

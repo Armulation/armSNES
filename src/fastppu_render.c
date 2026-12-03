@@ -97,15 +97,15 @@ static unsigned WindowPieces[5];
 static uint8 CGWSEL;
 static uint8 CGADSUB;
 static uint16 FixedColor;
-// magSNES: HD mode 7, the point inside each pixel mode 7 is sampled at, in 1/M7SubN of a pixel (M7SubN 0:
+// armSNES: HD mode 7, the point inside each pixel mode 7 is sampled at, in 1/M7SubN of a pixel (M7SubN 0:
 // the pixel's corner, as the console samples).
 static int M7SubX, M7SubY;
 static int M7SubN;
-// magSNES: widescreen, the console column the line's first pixel is drawn for; and whether sprites are
+// armSNES: widescreen, the console column the line's first pixel is drawn for; and whether sprites are
 // drawn past the console's 256 columns.
 static int XShift;
 static bool SpritesWide;
-// magSNES: a window's masks by console column, for a shifted line.
+// armSNES: a window's masks by console column, for a shifted line.
 static uint32 WinCol[256];
 
 static struct
@@ -206,7 +206,7 @@ static INLINE unsigned DirColCvt(unsigned inpix, unsigned palbase)
  ret |= ((inpix & 0x38) << 4);
  ret |= ((inpix & 0xC0) << 7);
 
- // magSNES: the palette's bits 0-2 add to red, green and blue, as the S-PPU does it.
+ // armSNES: the palette's bits 0-2 add to red, green and blue, as the S-PPU does it.
  ret |= (palbase & 0x4) << 10;
  ret |= (palbase & 0x2) << 5;
  ret |= (palbase & 0x1) << 1;
@@ -217,7 +217,7 @@ static INLINE unsigned DirColCvt(unsigned inpix, unsigned palbase)
 #undef FASTPPU_SIMD_TILE
 #if defined(__aarch64__) || defined(FASTPPU_AVX2)
 #define FASTPPU_SIMD_TILE 1
-// magSNES: a 2 or 4 bpp tile's 8 pixels at once, as DrawBG's loop makes them: the color from the
+// armSNES: a 2 or 4 bpp tile's 8 pixels at once, as DrawBG's loop makes them: the color from the
 // palette, the priority bits where the pixel isn't 0. bpa holds bitplanes 0-1, bpb 2-3.
 #if !defined(__aarch64__)
 static INLINE __m128i TilePlane(__m128i m, uint32 b, char value)
@@ -264,7 +264,7 @@ static INLINE void DrawTile(uint32* MDFN_RESTRICT target, uint32 bpa, uint32 bpb
 #endif
 }
 
-// magSNES: a sprite tile's 8 pixels (bitplanes 0-3 a byte each in data), as DrawSprites's loop draws
+// armSNES: a sprite tile's 8 pixels (bitplanes 0-3 a byte each in data), as DrawSprites's loop draws
 // them: only where the pixel isn't 0, over what is there.
 static INLINE void DrawSpriteTile(uint32* MDFN_RESTRICT target, uint32 data, const uint16* cgr, uint32 prio, bool h_flip)
 {
@@ -584,7 +584,7 @@ static MDFN_HOT MDFN_FASTCALL INLINE void DrawMODE7(unsigned line_y, uint16 prio
  int16 hoca = funny(M7HOFS - M7Center[0]);
  int16 voca = funny(M7VOFS - M7Center[1]);
 
- // magSNES: HD mode 7's perspective correction, the matrix as it changes to the row sampled.
+ // armSNES: HD mode 7's perspective correction, the matrix as it changes to the row sampled.
  int16 m[4];
  for(unsigned k = 0; k < 4; k++)
   m[k] = M7SubN > 1 ? (int16)(M7Matrix[k] + M7Step[k] * M7SubY / M7SubN) : M7Matrix[k];
@@ -660,7 +660,7 @@ static MDFN_HOT MDFN_FASTCALL INLINE void DoXMosaicBody(unsigned layernum, uint3
  if(!hires && !(Mosaic & 0xF0))
   return;
 
- // magSNES: a shifted line's blocks start on the console's columns; one begun before the line's first
+ // armSNES: a shifted line's blocks start on the console's columns; one begun before the line's first
  // pixel takes that pixel.
  if(XShift)
  {
@@ -914,7 +914,7 @@ static MDFN_HOT MDFN_FASTCALL INLINE void DoWindowBody(unsigned layernum, uint32
   }
  }
 
- // magSNES: past the console's 256 columns, the window is as it is at the nearest one.
+ // armSNES: past the console's 256 columns, the window is as it is at the nearest one.
  if(XShift)
  {
   for(int c = 0; c < 256; c++)
@@ -976,7 +976,7 @@ static INLINE void DoBGLayer(unsigned n, uint32 bgprio, const unsigned bpp, cons
   DoWindow(n, &linebuf.bg[n][8]);
  }
 
- // magSNES: widescreen, as bsnes-hd does it: a layer one screen wide at no scroll is taken for a status
+ // armSNES: widescreen, as bsnes-hd does it: a layer one screen wide at no scroll is taken for a status
  // bar, kept to the console's 256 columns.
  if(XShift && !(BGSC[n] & 0x1) && !BGHOFS[n] && !BGVOFS[n])
  {
@@ -1042,7 +1042,7 @@ static MDFN_HOT MDFN_FASTCALL INLINE uint32 CMath(uint32 tmp, uint32 other_color
  return tmp;
 }
 
-// magSNES: the canvas's pixel, the color with the brightness above it.
+// armSNES: the canvas's pixel, the color with the brightness above it.
 static uint32 OutBrightness;
 
 static INLINE uint32 ConvertRGB555(uint32 tmp)
@@ -1054,7 +1054,7 @@ static MDFN_HOT MDFN_FASTCALL INLINE void MixMainSubSubSubMarineBody(uint32* MDF
 {
  if(any_hires)
  {
-  // magSNES: color math on a line twice as wide as the S-PPU does it. The main screen pixel is mathed
+  // armSNES: color math on a line twice as wide as the S-PPU does it. The main screen pixel is mathed
   // as on any line; the sub screen pixel left of it with the math settings and the color of the main
   // screen pixel before it.
   const bool subtract = cmath_mode & 2;
@@ -1405,7 +1405,7 @@ static INLINE void DrawBGAndMixToMS(void)
   DrawMode7AndMix();
 }
 
-// magSNES: the line's sprite tiles, as fetched by the S-PPU, laid out as DrawSprites lays out its own.
+// armSNES: the line's sprite tiles, as fetched by the S-PPU, laid out as DrawSprites lays out its own.
 static INLINE void DrawSprites(const FastPpuLine* l)
 {
  unsigned prio_or_mask = 0xFFFF;
@@ -1446,7 +1446,7 @@ static INLINE void DrawSprites(const FastPpuLine* l)
   }
  }
 
- // magSNES: sprites kept to the console's 256 columns.
+ // armSNES: sprites kept to the console's 256 columns.
  if(XShift && !SpritesWide)
  {
   for(int c = 0; c < 256; c++)
@@ -1457,7 +1457,7 @@ static INLINE void DrawSprites(const FastPpuLine* l)
  }
 }
 
-// magSNES: where a line goes when it isn't drawn into the canvas (fastPpuSetSink).
+// armSNES: where a line goes when it isn't drawn into the canvas (fastPpuSetSink).
 static uint32 Direct[512];
 
 const uint32* Line(const FastPpuLine* l, bool direct)
@@ -1529,7 +1529,7 @@ const uint32* Line(const FastPpuLine* l, bool direct)
  return out;
 }
 
-// magSNES: HD mode 7, the line Line last drew again with only its mode 7 layers sampled anew: the sprites,
+// armSNES: HD mode 7, the line Line last drew again with only its mode 7 layers sampled anew: the sprites,
 // windows and registers are as it left them.
 static const uint32* Mode7Again(const FastPpuLine* l)
 {
@@ -1546,7 +1546,7 @@ static const uint32* Mode7Again(const FastPpuLine* l)
  return Direct;
 }
 
-// magSNES: widescreen, one row of a line with wide columns more each side, as hires pairs: drawn in
+// armSNES: widescreen, one row of a line with wide columns more each side, as hires pairs: drawn in
 // two passes from wide columns left of the console's first, the second overlapping the first by 16, so
 // mosaic blocks and offset-per-tile columns start where they do on the console. The columns between
 // match the line drawn on its own.
@@ -1576,7 +1576,7 @@ static void DrawWide(const FastPpuLine* l, uint32* row)
  XShift = 0;
 }
 
-// magSNES: HD mode 7 and widescreen, the line as fastPpuSetHdSink gives it: with HD, drawn again for
+// armSNES: HD mode 7 and widescreen, the line as fastPpuSetHdSink gives it: with HD, drawn again for
 // each point of a grid of scale by scale inside its pixels, scale rows of its columns * scale.
 static uint32 Block[8 * 8 * (256 + 2 * FAST_PPU_WIDE_MOST)];
 

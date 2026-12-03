@@ -1,6 +1,6 @@
 # Roadmap
 
-magSNES is ares's Super Nintendo core ported to C and laid out like magNES and magGBA. Unmodified
+armSNES is ares's Super Nintendo core ported to C and laid out like armNES and armGBA. Unmodified
 ares, at the commit the port was made from, is the reference it is compared with; where ares and
 hardware tests disagree, the hardware tests win.
 
@@ -86,12 +86,12 @@ Phase 3: the board database is generated from ares's (`tools/boards.py`). Chips 
   the system folder), and its save RAM is the game's save. Slot B maps its own save RAM where ares
   maps the slot's ROM; with that one difference copied, two cartridges match ares. The Sufami Turbo
   subsystem puts one in slot B;
-- the Super Game Boy's ICD2, with armGB (magGBA's Game Boy core) as its Game Boy. A `.gb` or `.gbc`
+- the Super Game Boy's ICD2, with armGB (armGBA's Game Boy core) as its Game Boy. A `.gb` or `.gbc`
   game loads with `SGB1.sfc` and `sgb1.boot.rom` from the system folder, and the game's save RAM is
   the save. armGB tells the ICD2 of each line as its pixels are done and of each JOYP write. Next to ares
   the picture is the same until the two Game Boys' timing parts, a few hundred frames in, and looks
   the same after. The Game Boy's sound is averaged down to the DSP's rate and added to it. The SGB2
-  runs on its own oscillator; a cartridge's clock (MBC3, HuC3) is kept as magGBA's .rtc file. The
+  runs on its own oscillator; a cartridge's clock (MBC3, HuC3) is kept as armGBA's .rtc file. The
   Super Game Boy subsystem takes any Game Boy game;
 - the MSU-1, for a game with `game.msu` beside it (its tracks `game-1.pcm` and on). Its 44.1 kHz
   tracks are averaged down to the DSP's rate and added to it, muted while the DSP is, as on ares. Only
@@ -149,27 +149,27 @@ The rest of phase 4, easiest first, all in now:
 Then the controllers ares has that were missing: rumble for homebrew (an option, off by default), the
 NTT Data Keypad (its number keys from the keyboard), the Twin Tap and a Super Multitap in either port.
 The light guns and the mouse aim with the right stick, a touch or the device's motion as well as a
-light gun or mouse, as magNES's Zapper does, with L2 for fine aim.
+light gun or mouse, as armNES's Zapper does, with L2 for fine aim.
 
 Widescreen (Fast and Balanced modes): 16:10 to 21:9, columns added each side. Each wide line is drawn
 in two passes shifted from the console's columns, so its middle 256 match the picture without it;
 Balanced keeps its own middle and takes only the sides, drawn from each line's registers as it starts. Mode 7 lines only
 by default (the others keep black sides), or every line for games patched for widescreen; sprites
 past the 256 columns hidden or shown. IPS, UPS and BPS patches already reach the core: RetroArch and
-the Magulators app apply them before giving it the game.
+the Armulators app apply them before giving it the game.
 
-Layers and channels, set out as magNES has them: Layer Selection shows a switch for each background,
+Layers and channels, set out as armNES has them: Layer Selection shows a switch for each background,
 the sprites and color math, to leave them out of the picture for screenshots and rips. A line is put
 together as usual and then again without them for the picture, so the game runs the same with them
 hidden. Channel Selection shows a switch for each voice, the Game Boy and the MSU-1, which keeps the
 volume set above for when it's back on.
 
-The NTSC/PAL filter and scanlines are magNES's. The SNES encodes RGB, so the filter's tables are per
+The NTSC/PAL filter and scanlines are armNES's. The SNES encodes RGB, so the filter's tables are per
 red, green and blue value instead of per palette entry, and a hires pixel is half a column; the
 carrier steps by the same samples a pixel and a line as on the NES.
 
-The standalone app is Magulators' (the `magulators` submodule), as magGBA, magNES and magN64 have it,
-with magSNES's names, systems and achievement hook. Without a controller menu of its own, it plugs
+The standalone app is Armulators' (the `armulators` submodule), as armGBA, armNES and armN64 have it,
+with armSNES's names, systems and achievement hook. Without a controller menu of its own, it plugs
 controllers in through the Port 1 and Port 2 Device options, which a frontend's own choice overrides.
 The keyboard, the mouse (once a click on the picture gives it to the game) and a light gun (the mouse
 pointer) reach the core as in RetroArch, and Load Files Together loads the subsystems.

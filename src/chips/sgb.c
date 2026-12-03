@@ -8,7 +8,7 @@
 #include <string.h>
 #include <time.h>
 
-// The Super Game Boy's Game Boy: armGB, magGBA's, with the ICD2 taking its JOYP and its lines.
+// The Super Game Boy's Game Boy: armGB, armGBA's, with the ICD2 taking its JOYP and its lines.
 
 static struct GB* gb;
 // The game, padded to a power of two, at least 32 KiB, as armGB banks it; and the boot ROM.
@@ -25,13 +25,13 @@ static void line(void* user, int ly, const uint16_t* shades) {
 	icdLine(ly, shades);
 }
 
-// The .rtc file, as magGBA lays it out (libretro/gb-armgb.c there):
+// The .rtc file, as armGBA lays it out (libretro/gb-armgb.c there):
 // - 8 bytes: the Unix time the clock would have started from, gambatte-libretro's whole file;
 // - "aGBm", and the Unix time it was saved;
 // - an MBC3's registers at that time, 4 bytes each, seconds first, then the time again: what mGBA
 //   reads of its own file;
 // - the cycles into the second and the latched registers;
-// - magGBA's Clock Offset and what of it the clock couldn't take, kept as they were.
+// - armGBA's Clock Offset and what of it the clock couldn't take, kept as they were.
 // A HuC3 chip's file has "aGBh" and the chip's whole state after the saved time.
 enum {
 	RTC_BASE = 0,
@@ -267,7 +267,7 @@ void sgbRtcRead(void) {
 			r[i + RTC_LATCHED] = regs[9 + i];
 		}
 		r[RTC_C] = get32(regs + 5);
-		// magGBA keeps the offset where the newer layout has it.
+		// armGBA keeps the offset where the newer layout has it.
 		unsigned long long const moved = get64(file + OLD_OFFSET);
 		memset(rtcFile + RTC_MOVED, 0, RTC_SIZE - RTC_MOVED);
 		put64(rtcFile + RTC_MOVED, moved);
