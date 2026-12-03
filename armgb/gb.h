@@ -2,14 +2,14 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  * Licensed under the GNU General Public License, version 2 or (at your option) any later version: see LICENSE. */
-#ifndef MAGGB_GB_H
-#define MAGGB_GB_H
+#ifndef ARMGB_GB_H
+#define ARMGB_GB_H
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
-// magGB: the Game Boy and Game Boy Color. Everything the machine is lives in struct GB, so a state
+// armGB: the Game Boy and Game Boy Color. Everything the machine is lives in struct GB, so a state
 // is the struct itself; pointers into it are set again from offsets when a state loads.
 //
 // Time is counted in dots, the PPU's 4.194304 MHz clock, which no speed switch changes. A CPU

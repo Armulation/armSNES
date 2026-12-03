@@ -2,16 +2,16 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "sgb.h"
-#include "../../maggb/gb.h"
+#include "../../armgb/gb.h"
 
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
-// The Super Game Boy's Game Boy: magGB, magGBA's, with the ICD2 taking its JOYP and its lines.
+// The Super Game Boy's Game Boy: armGB, magGBA's, with the ICD2 taking its JOYP and its lines.
 
 static struct GB* gb;
-// The game, padded to a power of two, at least 32 KiB, as magGB banks it; and the boot ROM.
+// The game, padded to a power of two, at least 32 KiB, as armGB banks it; and the boot ROM.
 static uint8_t* rom;
 static uint8_t* boot;
 
@@ -25,7 +25,7 @@ static void line(void* user, int ly, const uint16_t* shades) {
 	icdLine(ly, shades);
 }
 
-// The .rtc file, as magGBA lays it out (libretro/gb-maggb.c there):
+// The .rtc file, as magGBA lays it out (libretro/gb-armgb.c there):
 // - 8 bytes: the Unix time the clock would have started from, gambatte-libretro's whole file;
 // - "aGBm", and the Unix time it was saved;
 // - an MBC3's registers at that time, 4 bytes each, seconds first, then the time again: what mGBA
@@ -53,7 +53,7 @@ enum {
 	// A host clock before 2024 was never set, so it says nothing about the time the game was off.
 	SANE_TIME = 1704067200,
 };
-// The registers in the order magGB gives them (gbRtcGet), and the length of a second in its ticks.
+// The registers in the order armGB gives them (gbRtcGet), and the length of a second in its ticks.
 enum { RTC_DH, RTC_DL, RTC_H, RTC_M, RTC_S, RTC_C, RTC_LATCHED };
 static unsigned long const RTC_SECOND = GB_RTC_SECOND;
 
