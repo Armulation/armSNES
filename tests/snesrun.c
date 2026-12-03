@@ -24,7 +24,7 @@
 //      the Super Game Boy, with sgb1.boot.rom from SYSDIR),
 //      SAVEIN (the save RAM it starts with), FASTGPU=gl or vk (draws Fast mode's lines on the GPU and reads
 //      them back into the canvas each frame, so the hashes are the GPU's; FASTGPUREAD=0 skips the readback,
-//      for timing)
+//      for timing), SNESRUN_SHADER_CACHE (a folder to keep the GPU's compiled programs in between runs)
 
 static FILE* frameLog;
 static FILE* audioOut;
@@ -94,7 +94,7 @@ static bool gpuLine(const struct FastPpuLine* line, unsigned row, unsigned colum
 }
 
 static bool gpuStart(bool vulkan) {
-	gpuOwn = (struct GfxOwnHost) { .vulkan = vulkan, .application = "snesrun" };
+	gpuOwn = (struct GfxOwnHost) { .vulkan = vulkan, .application = "snesrun", .cacheDirectory = getenv("SNESRUN_SHADER_CACHE") };
 	gpuHost = gfxOwnHost(&gpuOwn);
 	char error[256] = "";
 	gpuDevice = gpuHost.make(gpuHost.user, error, sizeof error);
@@ -630,6 +630,14 @@ int main(int argc, char** argv) {
 			printf(", %.3f ms a frame on the GPU (%u frames timed)", gpuNs / 1e6 / gpuTimed, gpuTimed);
 		}
 		printf("\n");
+		// Closed properly, so the shader cache is saved and GFX_CALL_TIMES' report printed.
+		ppuSetGpuSink(NULL);
+		if (gpuTimer) {
+			gfxDestroyTimer(gpuDevice, gpuTimer);
+		}
+		gfxDestroyReadback(gpuDevice, gpuReadback);
+		gpuPpuDestroy(gpu);
+		gpuHost.drop(gpuHost.user, gpuDevice);
 	}
 #endif
 	if (frameLog) {
