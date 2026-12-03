@@ -1,4 +1,4 @@
-# For each release: the standalone app's AppImages and APK, built by Armulators' workflow, and the
+# For each release: the standalone app's AppImages and APK, built by Magulators' workflow, and the
 # libretro core for x86-64 and 64-bit ARM Linux.
 name: release
 
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   app:
-    uses: MagnominusGit/Armulators/.github/workflows/app.yml@main
+    uses: MagnominusGit/Magulators/.github/workflows/app.yml@main
     with:
       release: ${{ github.event.release.tag_name }}
     secrets:
@@ -42,10 +42,10 @@ jobs:
           mkdir files
           for arch in x86_64 aarch64; do
             toolchain=
-            [ $arch = aarch64 ] && toolchain=-DCMAKE_TOOLCHAIN_FILE=$PWD/armulators/package/appimage/aarch64.cmake
+            [ $arch = aarch64 ] && toolchain=-DCMAKE_TOOLCHAIN_FILE=$PWD/magulators/package/appimage/aarch64.cmake
             cmake -S . -B build-$arch $toolchain -DCMAKE_BUILD_TYPE=Release
-            cmake --build build-$arch -j"$(nproc)" --target armsnes_libretro
-            for core in armsnes; do
+            cmake --build build-$arch -j"$(nproc)" --target magsnes_libretro
+            for core in magsnes; do
               strip -s build-$arch/${core}_libretro.so 2>/dev/null || aarch64-linux-gnu-strip -s build-$arch/${core}_libretro.so
               zip -j files/${core}_libretro-$version-$arch.zip build-$arch/${core}_libretro.so libretro/${core}_libretro.info
             done

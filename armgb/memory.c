@@ -162,7 +162,7 @@ void gbDmaStart(struct GB* gb, uint8_t page) {
 	dma->source = page << 8;
 	dma->start = gb->now;
 	dma->done = 0;
-	// A byte per M-cycle of the CPU's, at the CPU Clock (armGBA's): 16 / quarters T-cycles, whole ones.
+	// A byte per M-cycle of the CPU's, at the CPU Clock (magGBA's): 16 / quarters T-cycles, whole ones.
 	unsigned quarters = gb->doubleSpeed && gb->cpuQuarters > 8 ? 8 : gb->cpuQuarters;
 	dma->step = gb->cpuQuarters == 4 ? gb->mcycle : gb->doubleSpeed ? 8 / quarters : 16 / quarters;
 	gbSchedule(gb, GB_EVENT_DMA, gb->now + 162 * dma->step);

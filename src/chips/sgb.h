@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 Magnominus
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
-#ifndef ARMSNES_SGB_H
-#define ARMSNES_SGB_H
+#ifndef MAGSNES_SGB_H
+#define MAGSNES_SGB_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -18,7 +18,7 @@ void sgbReset(void);
 // pairs, left then right, one pair for every 128 dots.
 unsigned sgbRun(unsigned dots, unsigned* samples, const int16_t** audio);
 unsigned char* sgbSaveRam(unsigned* size);
-// The cartridge's clock (MBC3 or HuC3) as armGBA's .rtc file, whose parts gambatte-libretro and mGBA
+// The cartridge's clock (MBC3 or HuC3) as magGBA's .rtc file, whose parts gambatte-libretro and mGBA
 // read too: the frontend fills it after the game is loaded, sgbRtcRead sets the clock from it, moved
 // on by the time the game was off, and sgbRtcWrite brings it up to date. NULL without a clock.
 unsigned char* sgbRtc(size_t* size);

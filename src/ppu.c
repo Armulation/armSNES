@@ -396,7 +396,7 @@ static inline __attribute__((always_inline)) void bgRunAt(struct Background* bg,
 	}
 }
 
-#if defined(ARMSNES_DOT)
+#if defined(MAGSNES_DOT)
 static void bgRun(struct Background* bg, bool screen) {
 	if (VCOUNTER == 0) {
 		return;
@@ -528,7 +528,7 @@ static void objAddressReset(void) {
 // first, so only those are cleared as the half is used again (all of them after a state is loaded).
 static u8 objItemsUsed[2], objTilesUsed[2];
 
-#if !defined(ARMSNES_DOT)
+#if !defined(MAGSNES_DOT)
 // Fast mode without the sprite limits: the line's sprite tiles, when it has more (fetchMoreSprites).
 static struct FastPpuSprite moreSprites[FAST_PPU_SPRITES];
 static u32 moreSpriteCount;
@@ -597,7 +597,7 @@ static void objEvaluate(u8 index) {
 	}
 }
 
-#if !defined(ARMSNES_DOT)
+#if !defined(MAGSNES_DOT)
 // Balanced mode: a whole line's evaluation at once, as the 128 calls of objEvaluate leave it.
 static void objEvaluateLine(void) {
 	if (ppu.io.displayDisable) {
@@ -752,7 +752,7 @@ static inline bool windowLayerTest(const struct WindowLayer* layer, bool one, bo
 	return windowTest(layer->oneEnable, one ^ layer->oneInvert, layer->twoEnable, two ^ layer->twoInvert, layer->mask);
 }
 
-#if !defined(ARMSNES_DOT)
+#if !defined(MAGSNES_DOT)
 // What the windows do for each of the four ways the two can be (one inside or not, two inside or
 // not): which layers' main and sub screen pixels they hide (BG1-4, then sprites, a bit each), and
 // whether color math is on for each screen.
@@ -1256,7 +1256,7 @@ static void frameOut(void) {
 
 void ppuLoaded(void) {
 	memset(canvasKept, 0, sizeof(canvasKept));
-#if !defined(ARMSNES_DOT)
+#if !defined(MAGSNES_DOT)
 	moreSpritesReady = false;
 	wideSpriteCount = 0;
 #endif
@@ -2040,7 +2040,7 @@ static void doFetch(const struct Fetch* fetch, u16 optH, u16 optV) {
 //
 // A slot at H = 56 + 4x shifts out the sub screen's pixel x, the one at 58 + 4x the main screen's,
 // and puts pixel x together.
-#if defined(ARMSNES_DOT)
+#if defined(MAGSNES_DOT)
 // What the backgrounds do in the two-clock slot at H = at: a fetch, the first tile's start, a pixel
 // shifted out for one screen or the other.
 static void bgSlot(u32 at) {
@@ -4208,7 +4208,7 @@ static void fastLine(void) {
 #pragma pop_macro("STEP")
 	ppu.obj.io.rangeOver |= ppu.obj.itemCount > 32;
 	ppu.obj.io.timeOver |= ppu.obj.tileCount > 34;
-#if !defined(ARMSNES_DOT)
+#if !defined(MAGSNES_DOT)
 	fetchMoreSprites();
 	fetchWideSprites();
 #endif
@@ -4336,7 +4336,7 @@ static void ppuRunExact(void) {
 
 void ppuPower(bool reset) {
 	ppuLoaded();
-#if !defined(ARMSNES_DOT)
+#if !defined(MAGSNES_DOT)
 	planeSpreadInit();
 #endif
 	threadFrequency(&ppu.th, sys.cpuFrequency);

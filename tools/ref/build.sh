@@ -5,7 +5,7 @@
 set -e
 commit=dd737665221a6f58c6c4d2547d2f38b0abe3aef0
 here=$(cd "$(dirname "$0")" && pwd)
-ares=${1:-$HOME/armsnes-ares-reference}
+ares=${1:-$HOME/magsnes-ares-reference}
 out=${2:-$here/../../build-ref}
 if [ ! -d "$ares/.git" ]; then
 	git clone https://github.com/ares-emulator/ares "$ares"
