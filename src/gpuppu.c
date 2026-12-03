@@ -293,11 +293,15 @@ GfxTexture* gpuPpuDraw(struct GpuPpu* g, unsigned rows) {
 	if (!rows) {
 		return g->target;
 	}
-	// Rows that weren't given are passed through as black.
+	// Rows that weren't given come out black: a blank line with nothing in its words gives zeros, the same as
+	// a row of black from the CPU, without uploading one.
 	for (unsigned r = 0; r < rows; ++r) {
 		if (!g->given[r]) {
-			static const uint32_t none[512];
-			gpuPpuRow(g, r, none);
+			uint32_t* w = g->lineWords + (size_t) r * LINE_WORDS;
+			memset(w, 0, LINE_WORDS * sizeof *w);
+			w[15] = FLAG_BLANK;
+			g->given[r] = true;
+			g->cpu[r] = false;
 		}
 	}
 	timesTaken(g);
@@ -312,10 +316,18 @@ GfxTexture* gpuPpuDraw(struct GpuPpu* g, unsigned rows) {
 	if (g->cgramVersions) {
 		gfxUploadTexture(d, g->cgram, 0, 0, 256, g->cgramVersions, g->cgramStage, 0);
 	}
-	for (unsigned r = 0; r < rows; ++r) {
-		if (g->cpu[r]) {
-			gfxUploadTexture(d, g->cpuRows, 0, (int) r, 256, 1, g->cpuStage + (size_t) r * 512, 0);
+	// The CPU's rows go up a run of them at a time.
+	for (unsigned r = 0; r < rows;) {
+		if (!g->cpu[r]) {
+			++r;
+			continue;
 		}
+		unsigned end = r + 1;
+		while (end < rows && g->cpu[end]) {
+			++end;
+		}
+		gfxUploadTexture(d, g->cpuRows, 0, (int) r, 256, (int) (end - r), g->cpuStage + (size_t) r * 512, 0);
+		r = end;
 	}
 	timerStop(g, 0);
 	// Split the rows into runs of one BG mode, each drawn with that mode's program. Rows the CPU drew and blank
