@@ -117,6 +117,15 @@ set_target_properties(armsnes_libretro PROPERTIES PREFIX "" C_VISIBILITY_PRESET 
 if(NOT APPLE AND NOT WIN32)
 	target_link_options(armsnes_libretro PRIVATE -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/shared/libretro/link.T -Wl,--no-undefined)
 endif()
+# Renderer set to OpenGL or Vulkan (libretro/gpu.c) draws Fast mode's lines on the frontend's GPU and hands
+# the picture over as a hardware frame.
+if(ARMSNES_GPU)
+	target_sources(armsnes_libretro PRIVATE libretro/gpu.c)
+	target_compile_definitions(armsnes_libretro PRIVATE ARMSNES_HW)
+	armulators_spirv(armsnes_libretro src/shaders/ppu.vert src/shaders/present.frag)
+	target_link_libraries(armsnes_libretro armsnes-gpu)
+	set_target_properties(armsnes_libretro PROPERTIES LINKER_LANGUAGE CXX)
+endif()
 
 # armsnes, the standalone app: Armulators' (armulators/app, the only part that needs the submodule) with
 # the core linked in, named by app.cmake
@@ -137,8 +146,28 @@ if(ARMSNES_APP)
 	if(ARMULATORS_APP_GFX)
 		armulators_spirv(armsnes-app ${CMAKE_CURRENT_SOURCE_DIR}/app/gfx/composite.frag)
 	endif()
+	# The app gets Renderer OpenGL and Vulkan too (libretro/gpu.c), using its drivers' context or device.
+	if(ARMSNES_GPU)
+		target_sources(armsnes-app PRIVATE libretro/gpu.c)
+		target_compile_definitions(armsnes-app PRIVATE ARMSNES_HW)
+		armulators_spirv(armsnes-app ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/ppu.vert ${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/present.frag)
+		target_link_libraries(armsnes-app armsnes-gpu)
+	endif()
 endif()
 
 add_executable(coretest tests/coretest.c)
 target_include_directories(coretest PRIVATE shared/libretro)
 target_link_libraries(coretest ${CMAKE_DL_LIBS})
+# coretest's HW=gl runs the core's Renderer OpenGL on an EGL context with no window.
+find_library(CORETEST_EGL EGL)
+if(ARMSNES_GPU AND CORETEST_EGL)
+	target_compile_definitions(coretest PRIVATE CORETEST_GL)
+	target_link_libraries(coretest ${CORETEST_EGL})
+endif()
+# coretest's HW=vk runs the core's Renderer Vulkan on a gfx device that plays the part of the frontend.
+if(ARMSNES_GPU)
+	target_compile_definitions(coretest PRIVATE CORETEST_VK)
+	target_link_libraries(coretest armulators-gfx)
+	armulators_spirv(coretest src/shaders/ppu.vert tests/show.frag)
+	set_target_properties(coretest PROPERTIES LINKER_LANGUAGE CXX)
+endif()

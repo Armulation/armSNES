@@ -8,6 +8,9 @@
 #include "options.h"
 #include "chips/sgb.h"
 #include "zip.h"
+#ifdef ARMSNES_HW
+#include "gpu.h"
+#endif
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -411,6 +414,8 @@ static void blendRow(u16* row) {
 
 // The frontend won't show this frame (run-ahead, fast-forward): nothing is converted from the canvas.
 static bool pictureUnseen;
+// Set when the frame's picture was drawn on the GPU from the canvas (gpu.c), for retro_run to show.
+static bool gpuPicture;
 
 // The part of the canvas a television shows, as ares crops it without overscan.
 void videoFrame(const u32* canvas) {
@@ -443,6 +448,28 @@ void videoFrame(const u32* canvas) {
 	if (h > OUTPUT_HEIGHT) {
 		h = OUTPUT_HEIGHT;
 	}
+
+#ifdef ARMSNES_HW
+	// With Fast mode's lines on the GPU, the picture is made there from the canvas's rows and nothing is
+	// converted here.
+	gpuPicture = gpuLines() && canvas == ppuCanvas;
+	if (gpuPicture) {
+		outputWidth = gpuCanvasFrame(canvas, CANVAS_WIDTH, x, y, h, hiresBlend, (const uint16_t(*)[32]) channel);
+		outputHeight = h;
+		framePicture = NULL;
+		framePitch = OUTPUT_WIDTH;
+		frameScaleY = yScale;
+		frameColumns = 256;
+		frameExtension = 0;
+		frameField = ppu.counter.field;
+		cropX = x;
+		cropY = y;
+		cropHeight = h;
+		stamp++;
+		outputReady = true;
+		return;
+	}
+#endif
 
 	bool sameCrop = canvas == ppuCanvas && x == cropX && y == cropY && h == cropHeight;
 	// A new crop: the rows converted as they were drawn are moved to where it puts them (they aren't in
@@ -1130,6 +1157,13 @@ static struct retro_core_option_v2_definition optionDefinitions[] = {
 		"Exact: clock for clock, as ares. Balanced: same results, faster. Fast: its own renderer, fastest; "
 		"differences too small to see. States load in any mode.",
 		NULL, "system", { { "Fast", NULL }, { "Balanced", NULL }, { "Exact", NULL }, { NULL, NULL } }, "Fast" },
+#ifdef ARMSNES_HW
+	{ "armsnes_renderer", "Renderer", NULL,
+		"Software: the CPU draws every line. OpenGL and Vulkan: Fast mode's lines are drawn on the GPU, with the "
+		"same picture, the CPU spared that work; the picture goes to the frontend with no copy (HD mode 7, "
+		"widescreen, the NTSC and PAL filter and crosshairs are still drawn by the CPU). Applies when a game next starts.",
+		NULL, "system", { { "Software", NULL }, { "OpenGL", NULL }, { "Vulkan", NULL }, { NULL, NULL } }, "Software" },
+#endif
 	{ "armsnes_threads", "Fast Mode Threads", NULL,
 		"Fast mode's sound and picture on threads of their own. Picture Only keeps sound on the main thread; "
 		"Off keeps both there, for busy devices.",
@@ -1837,31 +1871,74 @@ void retro_run(void) {
 	// Part of a frame's sound may come with the next while the frontend has plenty left to play.
 	systemSoundLate = (av & RETRO_AV_ENABLE_AUDIO) && soundActive && !soundShort && soundFull > 33 && !netplaySeen && sinceState >= 2;
 	sinceState += sinceState < 2;
+#ifdef ARMSNES_HW
+	// Fast mode's lines go to the GPU unless the CPU has to make the picture (for the filter, crosshairs,
+	// HD mode 7 or widescreen).
+	gpuPicture = false;
+	if (gpuOn()) {
+		gpuFrameStart(!filter && !(inputGuns && crosshair) && ppuHdScale < 2 && !ppuWide);
+	}
+#endif
 
 	systemRunFrame();
 
-	// The filter runs on the CPU, or on the app's GPU with the standalone app's Vulkan or OpenGL driver.
-	// It stays on the CPU if crosshairs go over the filtered picture.
-	bool const gpuFiltered = filter && compositeGpu && !(inputGuns && crosshair);
-	if (outputReady) {
-		if (filter && !gpuFiltered) {
-			filterFrame();
+#ifdef ARMSNES_HW
+	// Give a hardware frame. Either the GPU drew the picture and only its shown part goes out, as on the CPU
+	// path, or the CPU made the picture and it's uploaded.
+	if (gpuOn()) {
+		// Nothing for the app's GPU filter to decode, because the filter runs on the CPU here when it's on.
+		compositeShown.mode = COMPOSITE_OFF;
+		if (outputReady && gpuPicture) {
+			struct Shown part = shownPart();
+			giveGeometry(&part);
+			gpuCanvasShow(part.x, part.y, part.width, part.height);
+			videoRefresh(RETRO_HW_FRAME_BUFFER_VALID, part.width, part.height, 0);
+		} else {
+			if (outputReady) {
+				if (filter) {
+					filterFrame();
+				}
+				if (inputGuns && crosshair) {
+					drawCrosshairs();
+				}
+				shown = framePicture;
+				shownPitch = framePitch;
+			}
+			struct Shown part = shownPart();
+			giveGeometry(&part);
+			const u16* picture = shown ? shown : output;
+			u32 pitch = shown ? shownPitch : OUTPUT_WIDTH;
+			if (outputReady) {
+				gpuShowPicture(picture + part.y * pitch + part.x, pitch, part.width, part.height);
+			}
+			videoRefresh(outputReady ? RETRO_HW_FRAME_BUFFER_VALID : NULL, part.width, part.height, 0);
 		}
-		if (inputGuns && crosshair) {
-			drawCrosshairs();
+	} else
+#endif
+	{
+		// The filter runs on the CPU, or on the app's GPU with the standalone app's Vulkan or OpenGL driver.
+		// It stays on the CPU if crosshairs go over the filtered picture.
+		bool const gpuFiltered = filter && compositeGpu && !(inputGuns && crosshair);
+		if (outputReady) {
+			if (filter && !gpuFiltered) {
+				filterFrame();
+			}
+			if (inputGuns && crosshair) {
+				drawCrosshairs();
+			}
+			shown = framePicture;
+			shownPitch = framePitch;
 		}
-		shown = framePicture;
-		shownPitch = framePitch;
+		// Without a new picture the last one is given again, unless the frontend repeats it itself.
+		const u16* picture = outputReady || !dupe ? (shown ? shown : output) : NULL;
+		struct Shown part = shownPart();
+		giveGeometry(&part);
+		if (outputReady) {
+			giveComposite(gpuFiltered, &part);
+		}
+		u32 pitch = shown ? shownPitch : OUTPUT_WIDTH;
+		videoRefresh(picture ? picture + part.y * pitch + part.x : NULL, part.width, part.height, pitch * sizeof(u16));
 	}
-	// Without a new picture the last one is given again, unless the frontend repeats it itself.
-	const u16* picture = outputReady || !dupe ? (shown ? shown : output) : NULL;
-	struct Shown part = shownPart();
-	giveGeometry(&part);
-	if (outputReady) {
-		giveComposite(gpuFiltered, &part);
-	}
-	u32 pitch = shown ? shownPitch : OUTPUT_WIDTH;
-	videoRefresh(picture ? picture + part.y * pitch + part.x : NULL, part.width, part.height, pitch * sizeof(u16));
 	if (soundCount && (av & RETRO_AV_ENABLE_AUDIO)) {
 		audioBatch(sound, soundCount);
 	}
@@ -2208,6 +2285,17 @@ static bool loadFinish(const char* gamePath) {
 	return true;
 }
 
+// With Renderer set to OpenGL or Vulkan, asks the frontend for its context (gpu.c). The CPU draws if there
+// isn't one.
+static void askRenderer(void) {
+#ifdef ARMSNES_HW
+	bool const gl = optionIs(environment, "armsnes_renderer", "OpenGL"), vulkan = optionIs(environment, "armsnes_renderer", "Vulkan");
+	if ((gl || vulkan) && !gpuAsk(environment, logPrintf, vulkan) && logPrintf) {
+		logPrintf(RETRO_LOG_WARN, "armSNES: the frontend gives no %s context; the CPU draws\n", vulkan ? "Vulkan" : "OpenGL");
+	}
+#endif
+}
+
 bool retro_load_game(const struct retro_game_info* info) {
 	netplaySeen = false;
 	if (!info || !info->data) {
@@ -2218,6 +2306,7 @@ bool retro_load_game(const struct retro_game_info* info) {
 	if (!environment(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format)) {
 		return false;
 	}
+	askRenderer();
 
 	free(game);
 	size_t size = info->size;
@@ -2302,6 +2391,7 @@ bool retro_load_game_special(unsigned type, const struct retro_game_info* info, 
 	if (!environment(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format)) {
 		return false;
 	}
+	askRenderer();
 	free(game);
 	game = NULL;
 	size_t size = 0;
