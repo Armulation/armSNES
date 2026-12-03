@@ -923,6 +923,12 @@ extern struct Ppu ppu;
 extern u32 ppuCanvas[CANVAS_WIDTH * CANVAS_HEIGHT];
 // A line meant for the canvas's place at, which fastPpuSetSink's sink drew elsewhere, put in the canvas.
 void ppuCanvasDirty(const u32* at);
+// Sends Fast mode's whole lines to the GPU (gpuppu.c, through the frontend) instead of the CPU renderer.
+// The sink gets each line with the canvas row and column it belongs at, and whether VRAM may have changed
+// since the last line it took. If the sink returns false, the CPU draws the line after all. Lines with HD
+// mode 7 or widescreen, and lines the S-PPU draws, still go to the canvas as before. NULL turns it off.
+struct FastPpuLine;
+void ppuSetGpuSink(bool (*sink)(const struct FastPpuLine* line, unsigned row, unsigned column, bool vramChanged));
 
 void ppuPower(bool reset);
 void ppuLoaded(void);

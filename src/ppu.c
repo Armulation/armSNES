@@ -1224,10 +1224,21 @@ static u32 vramWrites;
 // Fast mode: VRAM or CGRAM was written while the render thread's copies weren't told.
 static bool fastStale = true;
 
+// The sink for Fast mode's whole lines on the GPU (ppuSetGpuSink), and the VRAM write count when it last
+// took a line.
+static bool (*gpuSink)(const struct FastPpuLine* line, unsigned row, unsigned column, bool vramChanged);
+static u32 gpuVramSeen;
+
+void ppuSetGpuSink(bool (*sink)(const struct FastPpuLine* line, unsigned row, unsigned column, bool vramChanged)) {
+	fastPpuFence();
+	gpuSink = sink;
+	gpuVramSeen = vramWrites - 1;
+}
+
 // The line renderer draws on threads of its own, which take every VRAM and CGRAM write: in Fast mode,
-// and in Balanced with widescreen, which it draws the sides for.
+// and in Balanced with widescreen, which it draws the sides for. Not when the GPU draws the lines.
 static bool fastThreaded(void) {
-	return systemPictureThread && (systemFast || (systemBalanced && ppuWide));
+	return !gpuSink && systemPictureThread && (systemFast || (systemBalanced && ppuWide));
 }
 
 // The canvas's rows the frame (canvasFrame) gave to fastPpuSetSink's sink and nothing put in the
@@ -3942,6 +3953,13 @@ static void fastWholeLine(bool sides) {
 	line->wideLayers = ppuWideAll || ppu.io.bgMode == 7;
 	line->wideSprites = ppuWideSprites;
 	line->blockOnly = sides;
+	if (gpuSink && line->out && !line->hdScale && !line->wide && !sides) {
+		size_t const at = (size_t) (line->out - ppuCanvas);
+		if (gpuSink(line, (unsigned) (at / CANVAS_WIDTH), (unsigned) (at % CANVAS_WIDTH), vramWrites != gpuVramSeen)) {
+			gpuVramSeen = vramWrites;
+			return;
+		}
+	}
 	fastPpuSubmit(line);
 }
 

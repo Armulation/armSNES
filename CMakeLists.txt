@@ -67,8 +67,36 @@ add_library(armsnes STATIC
 find_package(Threads REQUIRED)
 target_link_libraries(armsnes armgb Threads::Threads)
 
+# Fast mode's GPU renderer (src/gpuppu.c, src/shaders) draws through Armulators' gfx on Vulkan or GL, with
+# its shaders compiled to SPIR-V and GLSL during the build. It needs the armulators submodule (git submodule
+# update --init), and gfx needs C++ for AMD's Vulkan Memory Allocator. gpuppu-test checks the GPU renderer
+# against the CPU one without loading a game.
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/armulators/cmake/gfx.cmake)
+	option(ARMSNES_GPU "Fast mode's renderer on the GPU (Armulators' gfx)" ON)
+else()
+	set(ARMSNES_GPU OFF)
+endif()
+if(ARMSNES_GPU)
+	enable_language(CXX)
+	include(armulators/cmake/gfx.cmake)
+	armulators_gfx()
+	add_library(armsnes-gpu STATIC src/gpuppu.c)
+	target_include_directories(armsnes-gpu PUBLIC src)
+	armulators_spirv(armsnes-gpu src/shaders/rows.vert src/shaders/ppu.frag)
+	target_link_libraries(armsnes-gpu PUBLIC armulators-gfx)
+	add_executable(gpuppu-test tests/gpuppu-test.c)
+	set_target_properties(gpuppu-test PROPERTIES LINKER_LANGUAGE CXX)
+	target_link_libraries(gpuppu-test armsnes-gpu armsnes)
+endif()
+
 add_executable(snesrun tests/snesrun.c)
 target_link_libraries(snesrun armsnes)
+# snesrun's FASTGPU draws Fast mode's lines on the GPU, so its hashes are of the GPU's picture.
+if(ARMSNES_GPU)
+	target_compile_definitions(snesrun PRIVATE SNESRUN_GPU)
+	set_target_properties(snesrun PROPERTIES LINKER_LANGUAGE CXX)
+	target_link_libraries(snesrun armsnes-gpu)
+endif()
 
 # snesrun-dot: the PPU drawing one dot at a time, the reference the spans are checked against.
 add_library(armsnes-dot STATIC EXCLUDE_FROM_ALL src/bus.c src/cheat.c src/cart.c src/cpu.c src/dsp.c src/input.c src/mix.c src/sha256.c src/ppu.c src/fastppu.c ${FASTPPU_OBJECTS} src/smp.c src/state.c src/system.c src/chips/necdsp.c src/chips/sa1.c src/chips/sa1fast.c src/chips/sa1block.c src/chips/gsu.c src/chips/cx4.c src/chips/spc7110.c src/chips/rtc.c src/chips/st018.c src/chips/bsx.c src/chips/sufami.c src/chips/icd.c src/chips/msu1.c src/chips/competition.c src/chips/pirate.c src/chips/sgb.c src/chips/obc1.c src/chips/sdd1.c)
