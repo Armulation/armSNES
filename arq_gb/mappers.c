@@ -6,7 +6,7 @@
 
 #include <string.h>
 
-// The rarer mappers: armGBA's own (Sachen, PKJD, NT's, the Mega Duck's), and Wisdom Tree, MMM01 and MBC6 as mGBA
+// The rarer mappers: arqGBA's own (Sachen, PKJD, NT's, the Mega Duck's), and Wisdom Tree, MMM01 and MBC6 as mGBA
 // documents them. Each sets the banks gbMapRom maps: bank 0's (bank0, with bank0Mapped), the switchable
 // one (romBank), or two 8 KiB halves (half, with halves).
 

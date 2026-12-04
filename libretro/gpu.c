@@ -30,14 +30,14 @@ static bool colorsReady;
 static GfxTexture* cpuPicture;
 static int cpuPictureWidth, cpuPictureHeight;
 static bool linesOn;
-// Compiled GPU programs (GL program binaries, Vulkan pipelines) are kept in system/armSNES/cache, the way
-// armPSX keeps its own, so a game started again doesn't compile them again.
+// Compiled GPU programs (GL program binaries, Vulkan pipelines) are kept in system/arqSNES/cache, the way
+// arqPSX keeps its own, so a game started again doesn't compile them again.
 static char cacheDir[4096];
 
 static void gfxSaid(void* user, const char* message) {
 	(void) user;
 	if (logPrintf) {
-		logPrintf(RETRO_LOG_WARN, "armSNES: gfx: %s\n", message);
+		logPrintf(RETRO_LOG_WARN, "arqSNES: gfx: %s\n", message);
 	}
 }
 
@@ -69,7 +69,7 @@ static void stop(void) {
 static void start(GfxDevice* made, const char* error) {
 	if (!made) {
 		if (logPrintf) {
-			logPrintf(RETRO_LOG_ERROR, "armSNES: GPU renderer: %s; nothing is shown\n", error);
+			logPrintf(RETRO_LOG_ERROR, "arqSNES: GPU renderer: %s; nothing is shown\n", error);
 		}
 		return;
 	}
@@ -84,13 +84,13 @@ static void start(GfxDevice* made, const char* error) {
 	colorTable = gfxCreateTexture(made, &(struct GfxTextureInfo) { 32, 16, GFX_FORMAT_R16UI, GFX_TEXTURE_SAMPLED, 1 });
 	if (!lines || !present || !colorTable) {
 		if (logPrintf) {
-			logPrintf(RETRO_LOG_ERROR, "armSNES: GPU renderer: %s\n", why[0] ? why : gfxError(made));
+			logPrintf(RETRO_LOG_ERROR, "arqSNES: GPU renderer: %s\n", why[0] ? why : gfxError(made));
 		}
 		stop();
 		return;
 	}
 	if (logPrintf) {
-		logPrintf(RETRO_LOG_INFO, "armSNES: Fast mode's lines drawn on %s\n", gfxCaps(made)->renderer);
+		logPrintf(RETRO_LOG_INFO, "arqSNES: Fast mode's lines drawn on %s\n", gfxCaps(made)->renderer);
 	}
 }
 
@@ -124,9 +124,9 @@ bool gpuAsk(retro_environment_t env, retro_log_printf_t log, bool wantVulkan) {
 	const char* system = NULL;
 	cacheDir[0] = 0;
 	if (env(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &system) && system) {
-		snprintf(cacheDir, sizeof cacheDir, "%s/armSNES", system);
+		snprintf(cacheDir, sizeof cacheDir, "%s/arqSNES", system);
 		mkdir(cacheDir, 0755);
-		snprintf(cacheDir, sizeof cacheDir, "%s/armSNES/cache", system);
+		snprintf(cacheDir, sizeof cacheDir, "%s/arqSNES/cache", system);
 		mkdir(cacheDir, 0755);
 	}
 	hw = (struct retro_hw_render_callback) { 0 };
@@ -142,7 +142,7 @@ bool gpuAsk(retro_environment_t env, retro_log_printf_t log, bool wantVulkan) {
 		// Where the frontend lets the core have a say in making the device, ask for what gfx draws better with.
 		struct retro_hw_render_context_negotiation_interface support = { RETRO_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_VULKAN, 0 };
 		if (env(RETRO_ENVIRONMENT_GET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_SUPPORT, &support) && support.interface_version >= 2) {
-			static const VkApplicationInfo app = { VK_STRUCTURE_TYPE_APPLICATION_INFO, NULL, "armSNES", 1, "armSNES", 1, VK_API_VERSION_1_1 };
+			static const VkApplicationInfo app = { VK_STRUCTURE_TYPE_APPLICATION_INFO, NULL, "arqSNES", 1, "arqSNES", 1, VK_API_VERSION_1_1 };
 			env(RETRO_ENVIRONMENT_SET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE, (void*) gfxVkNegotiation(&app));
 		}
 		return true;

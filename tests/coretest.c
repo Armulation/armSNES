@@ -182,7 +182,7 @@ static bool environment(unsigned cmd, void* data) {
 				return true;
 			}
 		}
-		if (hardware && !strcmp(v->key, "armsnes_renderer")) {
+		if (hardware && !strcmp(v->key, "arq_snes_renderer")) {
 			v->value = vulkanHw ? "Vulkan" : "OpenGL";
 			return true;
 		}

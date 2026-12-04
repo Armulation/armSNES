@@ -1,15 +1,15 @@
-# What the standalone app (Armulators' app/) is for this core: its names, Android package, look and the
+# What the standalone app (Arqulators' app/) is for this core: its names, Android package, look and the
 # games it opens. CMake writes them into app-info.h for the C code.
-set(APP_ID armsnes)
-set(APP_NAME armSNES)
-set(APP_WORDMARK ARMSNES)
+set(APP_ID arq_snes)
+set(APP_NAME arqSNES)
+set(APP_WORDMARK ARQSNES)
 set(APP_ACCENT Purple)
-set(APP_JAVA_PACKAGE org.armsnes.app)
-set(APP_JAVA_CLASS Armsnes)
+set(APP_JAVA_PACKAGE org.arq_snes.app)
+set(APP_JAVA_CLASS Arq_snes)
 # Its version, and how it's built: the CMake option that turns it on, and its target.
 set(APP_VERSION 1.1)
-set(APP_BUILD_OPTION ARMSNES_APP)
-set(APP_BUILD_TARGET armsnes-app)
+set(APP_BUILD_OPTION ARQ_SNES_APP)
+set(APP_BUILD_TARGET arq_snes-app)
 # For the desktop: what it is, and the files it opens.
 set(APP_COMMENT "Super Nintendo, Satellaview, Sufami Turbo and Super Game Boy emulator")
 set(APP_MIME application/vnd.nintendo.snes.rom application/x-gameboy-rom application/x-gameboy-color-rom application/zip)

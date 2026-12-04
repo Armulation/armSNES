@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 Magnominus
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
-#ifndef ARMSNES_LIBRETRO_GPU_H
-#define ARMSNES_LIBRETRO_GPU_H
+#ifndef ARQ_SNES_LIBRETRO_GPU_H
+#define ARQ_SNES_LIBRETRO_GPU_H
 
 #include "libretro.h"
 

@@ -2,14 +2,14 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  * Licensed under the GNU General Public License, version 2 or (at your option) any later version: see LICENSE. */
-#ifndef ARMGB_GB_H
-#define ARMGB_GB_H
+#ifndef ARQ_GB_GB_H
+#define ARQ_GB_GB_H
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
-// armGB: the Game Boy and Game Boy Color. Everything the machine is lives in struct GB, so a state
+// arqGB: the Game Boy and Game Boy Color. Everything the machine is lives in struct GB, so a state
 // is the struct itself; pointers into it are set again from offsets when a state loads.
 //
 // Time is counted in dots, the PPU's 4.194304 MHz clock, which no speed switch changes. A CPU
@@ -142,7 +142,7 @@ enum GBVariant {
 	GB_VAST_FAME,
 };
 
-// Vast Fame's protection (armGBA's, after taizou's findings in hhugboy): MBC5 with a lock set up by
+// Vast Fame's protection (arqGBA's, after taizou's findings in hhugboy): MBC5 with a lock set up by
 // writes to $6000-$7FFF, each turning a running value right a bit and XORing the byte into it, stored
 // by address. With them the game arms a read of a ROM address that makes the next one to four ROM reads
 // give bytes it supplied, and bank 0 from an address up read from another bank. The running value

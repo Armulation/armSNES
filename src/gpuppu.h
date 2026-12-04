@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 Magnominus
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
-#ifndef ARMSNES_GPUPPU_H
-#define ARMSNES_GPUPPU_H
+#ifndef ARQ_SNES_GPUPPU_H
+#define ARQ_SNES_GPUPPU_H
 
 #include "fastppu.h"
 #include "gfx.h"
@@ -11,7 +11,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Fast mode's line renderer on the GPU, through Armulators' gfx on Vulkan or GL. It takes the lines in the
+// Fast mode's line renderer on the GPU, through Arqulators' gfx on Vulkan or GL. It takes the lines in the
 // form Fast mode's CPU renderer takes them (fastppu.h's FastPpuLine) and draws the frame's canvas rows to
 // the values the CPU renderer would put in the canvas. shaders/ppu.frag draws each BG layer's pixels and the
 // sprites' in one pass, in runs of rows with one BG mode, then mixes the screens in another pass. The CPU

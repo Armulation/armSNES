@@ -1,4 +1,4 @@
-# armSNES
+# arqSNES
 
 A Super Nintendo and Super Famicom libretro core, with its own standalone app, for ARM and x86
 handhelds. It is a port of [ares](https://github.com/ares-emulator/ares) to C.
@@ -11,11 +11,11 @@ the others, and states are the same on ARM and x86, so run-ahead and netplay wor
 
 ## Legal
 
-- **Your own games.** armSNES comes with no games or firmware and doesn't download any. Play only
+- **Your own games.** arqSNES comes with no games or firmware and doesn't download any. Play only
   games you own, dumped from your own cartridges or bought legally.
 - **Nothing is shared in netplay.** Each player needs their own copy of the game and of any firmware
   it needs.
-- **Not Nintendo.** armSNES is an independent project, not affiliated with or endorsed by Nintendo.
+- **Not Nintendo.** arqSNES is an independent project, not affiliated with or endorsed by Nintendo.
   Super Nintendo, Super Famicom, Satellaview, Sufami Turbo and Super Game Boy are trademarks of
   Nintendo.
 
@@ -31,7 +31,7 @@ the others, and states are the same on ARM and x86, so run-ahead and netplay wor
   own boards.
 - Sufami Turbo cartridges (`.st`, with `STBIOS.bin`).
 - Game Boy and Game Boy Color games (`.gb`, `.gbc`) in the Super Game Boy, with `SGB1.sfc` and
-  `sgb1.boot.rom`. The Game Boy is armGB, armGBA's Game Boy core.
+  `sgb1.boot.rom`. The Game Boy is arqGB, arqGBA's Game Boy core.
 - MSU-1 games (`game.msu` and the tracks `game-1.pcm` on, beside the game or in its zip; the tracks
   alone are enough).
 - The event and pirate cartridges whose chips ares or MAME know.
@@ -130,7 +130,7 @@ next game started. Perspective Correction smooths a tilted Mode
 7 plane's slopes and horizon: where the matrix changes evenly from line to line, the change goes on
 through each line's HD rows.
 
-The NTSC/PAL Filter is armNES's: the picture as a TV decoded the console's composite or S-Video
+The NTSC/PAL Filter is arqNES's: the picture as a TV decoded the console's composite or S-Video
 signal, three pixels to each of the console's, with its color fringes, blended dithering and blurred
 hi-res. Each line is given twice, the second darkened by the Scanlines option.
 
@@ -139,7 +139,7 @@ Vulkan device, with the same picture as the CPU's: the CPU keeps the emulation a
 registers, and the GPU does the pixels (each BG layer and the sprites, then the screens mixed). The
 picture goes to the frontend with no copy through the CPU. HD Mode 7, Widescreen, the NTSC/PAL Filter
 and crosshairs are still drawn on the CPU and their picture uploaded; Balanced and Exact draw on the CPU
-as before. The compiled GPU programs are kept in `armSNES/cache` in the system folder, so a game
+as before. The compiled GPU programs are kept in `arqSNES/cache` in the system folder, so a game
 started again doesn't compile them again.
 
 Layer Selection and Channel Selection, at the end of Video and Audio, hide parts of the picture or
@@ -150,11 +150,11 @@ aren't affected. A voice switched off keeps its echo, as the game's memory holds
 ## Building
 
     cmake -S . -B build
-    cmake --build build --target armsnes_libretro
+    cmake --build build --target arq_snes_libretro
 
-This makes `armsnes_libretro.so`; `libretro/armsnes_libretro.info` goes in RetroArch's info
+This makes `arq_snes_libretro.so`; `libretro/arq_snes_libretro.info` goes in RetroArch's info
 directory. It builds for x86-64, 64-bit ARM and 32-bit ARM (ARMv7). The GPU renderer (Renderer
-OpenGL and Vulkan) needs the `armulators` submodule (`git submodule update --init`) and a C++
+OpenGL and Vulkan) needs the `arqulators` submodule (`git submodule update --init`) and a C++
 compiler; without the submodule the core builds without it.
 
 `snesrun` runs a game without a frontend (`build/snesrun game.sfc 600`), and `tools/ref/build.sh`
@@ -162,21 +162,21 @@ builds `aresrun`, the same runner on unmodified ares, to compare against.
 
 ## Standalone app
 
-`armsnes` runs games in a window without RetroArch. It is Armulators' app (the `armulators`
-submodule), which armGBA, armNES and armN64 share; armSNES gives it its names and systems
+`arq_snes` runs games in a window without RetroArch. It is Arqulators' app (the `arqulators`
+submodule), which arqGBA, arqNES and arqN64 share; arqSNES gives it its names and systems
 (`app.cmake`) and its achievement hook (`app/`):
 
     git submodule update --init
-    cmake -S . -B build -DARMSNES_APP=ON
-    cmake --build build --target armsnes-app
+    cmake -S . -B build -DARQ_SNES_APP=ON
+    cmake --build build --target arq_snes-app
 
-`armulators/package/appimage/build.sh`, then `package.sh` beside it, make AppImages for x86-64 and
+`arqulators/package/appimage/build.sh`, then `package.sh` beside it, make AppImages for x86-64 and
 64-bit ARM Linux in a Debian 11 container (Docker), with SDL2 built in.
-`armulators/package/android/build.sh` makes the Android APK.
+`arqulators/package/android/build.sh` makes the Android APK.
 
 ### Running and controls
 
-Run `armsnes game.sfc` (or a `.smc`, `.bs`, `.st`, `.gb`, `.gbc`, `.zip` or `.7z` file), or drop a
+Run `arq_snes game.sfc` (or a `.smc`, `.bs`, `.st`, `.gb`, `.gbc`, `.zip` or `.7z` file), or drop a
 game on the window. Esc, a controller's Hotkey + X or a right-click opens the menu, where all of
 these can be changed.
 
@@ -215,10 +215,10 @@ system.
 
 ### Files
 
-The app's settings are in `~/.config/armsnes/frontend.cfg`, the core's options in
-`~/.config/armsnes/armsnes.cfg` and the recent games in `~/.config/armsnes/recent.txt`. Firmware
-goes in `~/.config/armsnes/system`, and saves, states, screenshots and cheats in
-`~/.local/share/armsnes`. On ROCKNIX, the app follows ROCKNIX's other standalone emulators: firmware
+The app's settings are in `~/.config/arq_snes/frontend.cfg`, the core's options in
+`~/.config/arq_snes/arq_snes.cfg` and the recent games in `~/.config/arq_snes/recent.txt`. Firmware
+goes in `~/.config/arq_snes/system`, and saves, states, screenshots and cheats in
+`~/.local/share/arq_snes`. On ROCKNIX, the app follows ROCKNIX's other standalone emulators: firmware
 comes from `roms/bios`, saves sit beside the games, and states and screenshots go in
 `roms/savestates` and `roms/screenshots`. Saves and Folders in the app's settings changes each of
 these.
@@ -228,6 +228,6 @@ The plan and how far it has got are in [docs/ROADMAP.md](docs/ROADMAP.md).
 ## License
 
 GPL-2.0-or-later; see [LICENSE](LICENSE). The code ported from ares keeps ares's notice, in
-[LICENSES/ISC-ares.txt](LICENSES/ISC-ares.txt). `armgb/` is armGBA's Game Boy core (its `src/gb`),
+[LICENSES/ISC-ares.txt](LICENSES/ISC-ares.txt). `arq_gb/` is arqGBA's Game Boy core (its `src/gb`),
 GPL-2.0-or-later, with SameBoy's notice for the parts that follow it in
-[LICENSES/SameBoy.txt](LICENSES/SameBoy.txt). The app's own licenses are in `armulators/`.
+[LICENSES/SameBoy.txt](LICENSES/SameBoy.txt). The app's own licenses are in `arqulators/`.

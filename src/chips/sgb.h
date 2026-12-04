@@ -1,14 +1,14 @@
 /* Copyright (c) 2026 Magnominus
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
-#ifndef ARMSNES_SGB_H
-#define ARMSNES_SGB_H
+#ifndef ARQ_SNES_SGB_H
+#define ARQ_SNES_SGB_H
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
-// The Super Game Boy's Game Boy (sgb.c, on armGB).
+// The Super Game Boy's Game Boy (sgb.c, on arqGB).
 
 bool sgbLoad(const unsigned char* rom, size_t size, const unsigned char* boot, size_t bootSize);
 void sgbUnload(void);
@@ -18,7 +18,7 @@ void sgbReset(void);
 // pairs, left then right, one pair for every 128 dots.
 unsigned sgbRun(unsigned dots, unsigned* samples, const int16_t** audio);
 unsigned char* sgbSaveRam(unsigned* size);
-// The cartridge's clock (MBC3 or HuC3) as armGBA's .rtc file, whose parts gambatte-libretro and mGBA
+// The cartridge's clock (MBC3 or HuC3) as arqGBA's .rtc file, whose parts gambatte-libretro and mGBA
 // read too: the frontend fills it after the game is loaded, sgbRtcRead sets the clock from it, moved
 // on by the time the game was off, and sgbRtcWrite brings it up to date. NULL without a clock.
 unsigned char* sgbRtc(size_t* size);
