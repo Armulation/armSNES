@@ -61,9 +61,9 @@
 #undef EF
 
 #if defined(__x86_64__)
-#include "../../shared/emit/x64/emit.h"
+#include "x64/emit.h"
 #else
-#include "../../shared/emit/a64/emit.h"
+#include "a64/emit.h"
 #endif
 
 // Past the shared code, the buffer is in stretches: blocks' code in the first part of one, and in the

@@ -15,9 +15,9 @@
 #include <sys/mman.h>
 
 #if defined(__x86_64__)
-#include "../../shared/emit/x64/emit.h"
+#include "x64/emit.h"
 #else
-#include "../../shared/emit/a64/emit.h"
+#include "a64/emit.h"
 #endif
 
 enum { JIT_CODE_SIZE = 16 << 20, JIT_BLOCK_MAX = 48, JIT_BYTES = 96, JIT_SET_BITS = 13, JIT_TABLE = 4 << JIT_SET_BITS };

@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "sgb.h"
-#include "../../arq_gb/gb.h"
+#include "gb.h"
 
 #include <stdlib.h>
 #include <string.h>

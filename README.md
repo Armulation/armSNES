@@ -228,6 +228,6 @@ The plan and how far it has got are in [docs/ROADMAP.md](docs/ROADMAP.md).
 ## License
 
 GPL-2.0-or-later; see [LICENSE](LICENSE). The code ported from ares keeps ares's notice, in
-[LICENSES/ISC-ares.txt](LICENSES/ISC-ares.txt). `arq_gb/` is arqGBA's Game Boy core (its `src/gb`),
+[LICENSES/ISC-ares.txt](LICENSES/ISC-ares.txt). Arqulators' `gb/` is arqGBA's Game Boy core,
 GPL-2.0-or-later, with SameBoy's notice for the parts that follow it in
 [LICENSES/SameBoy.txt](LICENSES/SameBoy.txt). The app's own licenses are in `arqulators/`.

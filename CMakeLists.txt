@@ -16,9 +16,19 @@ if(ARQ_SNES_IPO AND ARQ_SNES_LTO)
 endif()
 add_compile_options(-O3 -Wall -Wextra -Wno-unused-parameter -fwrapv)
 
-# The Super Game Boy's Game Boy: arqGB, arqGBA's Game Boy core (arq_gb/, copied from arqGBA's src/gb).
-file(GLOB ARQ_GB_SOURCES arq_gb/*.c)
-add_library(arq_gb STATIC ${ARQ_GB_SOURCES})
+# Arqulators, from the arqulators submodule (git submodule update --init): the Super Game Boy's Game Boy
+# (arqGB, arqGBA's Game Boy core), the composite filter and the libretro core's helpers, gfx and the app.
+# gfx and the app's Vulkan and OpenGL drivers are built on C++: without a C++ compiler there's no GPU
+# renderer, and the app draws with SDL's renderer only.
+if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/arqulators/CMakeLists.txt)
+	message(FATAL_ERROR "arqSNES builds with the arqulators submodule: git submodule update --init")
+endif()
+include(CheckLanguage)
+check_language(CXX)
+if(CMAKE_CXX_COMPILER)
+	enable_language(CXX)
+endif()
+add_subdirectory(arqulators)
 
 # Fast mode's renderer, built once for each of its two threads, so each has registers and line buffers
 # of its own, and again for CPUs with AVX2 (empty where those aren't built).
@@ -65,19 +75,17 @@ add_library(arq_snes STATIC
 )
 
 find_package(Threads REQUIRED)
-target_link_libraries(arq_snes arq_gb Threads::Threads)
+target_link_libraries(arq_snes arqulators-gb arqulators-emit Threads::Threads)
 
 # Fast mode's GPU renderer (src/gpuppu.c, src/shaders) draws through Arqulators' gfx on Vulkan or GL, with
-# its shaders compiled to SPIR-V and GLSL during the build. It needs the arqulators submodule (git submodule
-# update --init), and gfx needs C++ for AMD's Vulkan Memory Allocator. gpuppu-test checks the GPU renderer
-# against the CPU one without loading a game.
-if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/arqulators/cmake/gfx.cmake)
+# its shaders compiled to SPIR-V and GLSL during the build. gfx needs C++ for AMD's Vulkan Memory Allocator.
+# gpuppu-test checks the GPU renderer against the CPU one without loading a game.
+if(CMAKE_CXX_COMPILER)
 	option(ARQ_SNES_GPU "Fast mode's renderer on the GPU (Arqulators' gfx)" ON)
 else()
 	set(ARQ_SNES_GPU OFF)
 endif()
 if(ARQ_SNES_GPU)
-	enable_language(CXX)
 	include(arqulators/cmake/gfx.cmake)
 	arqulators_gfx()
 	add_library(arq_snes-gpu STATIC src/gpuppu.c)
@@ -101,21 +109,19 @@ endif()
 # snesrun-dot: the PPU drawing one dot at a time, the reference the spans are checked against.
 add_library(arq_snes-dot STATIC EXCLUDE_FROM_ALL src/bus.c src/cheat.c src/cart.c src/cpu.c src/dsp.c src/input.c src/mix.c src/sha256.c src/ppu.c src/fastppu.c ${FASTPPU_OBJECTS} src/smp.c src/state.c src/system.c src/chips/necdsp.c src/chips/sa1.c src/chips/sa1fast.c src/chips/sa1block.c src/chips/gsu.c src/chips/cx4.c src/chips/spc7110.c src/chips/rtc.c src/chips/st018.c src/chips/bsx.c src/chips/sufami.c src/chips/icd.c src/chips/msu1.c src/chips/competition.c src/chips/pirate.c src/chips/sgb.c src/chips/obc1.c src/chips/sdd1.c)
 target_compile_definitions(arq_snes-dot PRIVATE ARQ_SNES_DOT)
-target_link_libraries(arq_snes-dot arq_gb Threads::Threads)
+target_link_libraries(arq_snes-dot arqulators-gb arqulators-emit Threads::Threads)
 add_executable(snesrun-dot EXCLUDE_FROM_ALL tests/snesrun.c)
 target_link_libraries(snesrun-dot arq_snes-dot)
 
-# The libretro core, with the Arqulators pieces it uses (libretro.h, core options) copied into shared/
-# so it builds without the submodule.
-# zlib: an MSU-1 game's files read from the zip it came in. libm: the frontend's color and composite
-# video math.
+# The libretro core, with Arqulators' libretro pieces (core options, files, the composite filter).
+# zlib: an MSU-1 game's files read from the zip it came in. libm: the frontend's color video math.
 find_package(ZLIB REQUIRED)
-add_library(arq_snes_libretro SHARED libretro/libretro.c libretro/composite.c libretro/zip.c shared/libretro/options.c)
-target_include_directories(arq_snes_libretro PRIVATE src shared/libretro)
-target_link_libraries(arq_snes_libretro arq_snes ZLIB::ZLIB m)
+add_library(arq_snes_libretro SHARED libretro/libretro.c libretro/zip.c)
+target_include_directories(arq_snes_libretro PRIVATE src)
+target_link_libraries(arq_snes_libretro arq_snes arqulators-libretro ZLIB::ZLIB m)
 set_target_properties(arq_snes_libretro PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
 if(NOT APPLE AND NOT WIN32)
-	target_link_options(arq_snes_libretro PRIVATE -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/shared/libretro/link.T -Wl,--no-undefined)
+	target_link_options(arq_snes_libretro PRIVATE -Wl,--version-script=${ARQULATORS_LINK_SCRIPT} -Wl,--no-undefined)
 endif()
 # Renderer set to OpenGL or Vulkan (libretro/gpu.c) draws Fast mode's lines on the frontend's GPU and hands
 # the picture over as a hardware frame.
@@ -127,20 +133,12 @@ if(ARQ_SNES_GPU)
 	set_target_properties(arq_snes_libretro PROPERTIES LINKER_LANGUAGE CXX)
 endif()
 
-# arq_snes, the standalone app: Arqulators' (arqulators/app, the only part that needs the submodule) with
-# the core linked in, named by app.cmake
+# arq_snes, the standalone app: Arqulators' (arqulators/app) with the core linked in, named by app.cmake.
+# Without a C++ compiler the NTSC and PAL filter runs on the CPU.
 option(ARQ_SNES_APP "Build arq_snes, the standalone SDL2 app" OFF)
 if(ARQ_SNES_APP)
-	# The app's Vulkan and OpenGL drivers (gfx) are built on C++. Without a C++ compiler the app draws with
-	# SDL's renderer only, and the NTSC and PAL filter runs on the CPU.
-	include(CheckLanguage)
-	check_language(CXX)
-	if(CMAKE_CXX_COMPILER)
-		enable_language(CXX)
-	endif()
-	add_subdirectory(arqulators)
 	arqulators_app(arq_snes-app DESCRIPTOR ${CMAKE_CURRENT_SOURCE_DIR}/app.cmake
-		SOURCES libretro/libretro.c libretro/composite.c libretro/zip.c app/hooks.c app/composite-gfx.c INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src
+		SOURCES libretro/libretro.c libretro/zip.c app/hooks.c app/composite-gfx.c INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src
 		LIBS arq_snes arqulators-libretro ZLIB::ZLIB m)
 	# Shader for the NTSC and PAL filter on the Vulkan and OpenGL drivers (app/composite-gfx.c).
 	if(ARQULATORS_APP_GFX)
@@ -156,7 +154,7 @@ if(ARQ_SNES_APP)
 endif()
 
 add_executable(coretest tests/coretest.c)
-target_include_directories(coretest PRIVATE shared/libretro)
+target_include_directories(coretest PRIVATE arqulators/libretro)
 target_link_libraries(coretest ${CMAKE_DL_LIBS})
 # coretest's HW=gl runs the core's Renderer OpenGL on an EGL context with no window.
 find_library(CORETEST_EGL EGL)

@@ -5,6 +5,7 @@
 #include "snes.h"
 #include "fastppu.h"
 #include "composite.h"
+#include "files.h"
 #include "options.h"
 #include "chips/sgb.h"
 #include "zip.h"
@@ -34,19 +35,8 @@ static retro_input_poll_t inputPollFrontend;
 static retro_input_state_t inputState;
 static retro_log_printf_t logPrintf;
 
-// Why a game didn't load, in the log and on screen.
-static void loadError(const char* format, ...) {
-	char text[512];
-	va_list list;
-	va_start(list, format);
-	vsnprintf(text, sizeof(text), format, list);
-	va_end(list);
-	if (logPrintf) {
-		logPrintf(RETRO_LOG_ERROR, "arqSNES: %s\n", text);
-	}
-	struct retro_message message = { text, 360 };
-	environment(RETRO_ENVIRONMENT_SET_MESSAGE, &message);
-}
+// Why a game didn't load, in the log and on screen (Arqulators' files.h).
+#define loadError(...) arqLoadError(environment, logPrintf, "arqSNES", __VA_ARGS__)
 
 static u8* game;
 static bool loaded;
@@ -549,33 +539,9 @@ bool cartFirmware(const char* name, u8* data, size_t size) {
 	return read;
 }
 
-// A whole file from the frontend's system folder, or NULL.
-static u8* readFile(const char* path, size_t* size) {
-	FILE* file = fopen(path, "rb");
-	if (!file) {
-		return NULL;
-	}
-	fseek(file, 0, SEEK_END);
-	long length = ftell(file);
-	fseek(file, 0, SEEK_SET);
-	u8* data = length > 0 ? malloc(length) : NULL;
-	if (data && fread(data, 1, length, file) != (size_t) length) {
-		free(data);
-		data = NULL;
-	}
-	fclose(file);
-	*size = length;
-	return data;
-}
-
+// A file from the frontend's system folder, or NULL.
 static u8* systemFile(const char* name, size_t* size) {
-	const char* folder = NULL;
-	if (!environment(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &folder) || !folder) {
-		return NULL;
-	}
-	char path[4096];
-	snprintf(path, sizeof(path), "%s/%s", folder, name);
-	return readFile(path, size);
+	return arqSystemFile(environment, name, size);
 }
 
 // The file beside the game with its name and another extension.
@@ -590,7 +556,7 @@ static u8* siblingFile(const char* game, const char* extension, size_t* size) {
 		return NULL;
 	}
 	strcpy(dot + 1, extension);
-	return readFile(path, size);
+	return arqReadFile(path, size);
 }
 
 static bool hasExtension(const char* path, const char* extension) {
@@ -1802,7 +1768,7 @@ static void packOpen(const char* path) {
 	char* dot = strrchr(packPath, '.');
 	strcpy(dot && dot > strrchr(packPath, '/') ? dot : packPath + strlen(packPath), ".flash");
 	size_t kept = 0;
-	u8* saved = readFile(packPath, &kept);
+	u8* saved = arqReadFile(packPath, &kept);
 	if (saved && kept == size) {
 		memcpy(data, saved, size);
 	}

@@ -10,7 +10,7 @@
 #include "frontend.h"
 #include "app-hooks.h"
 
-#include "../libretro/composite.h"
+#include "composite.h"
 
 #ifdef APP_GFX
 
