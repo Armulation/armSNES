@@ -1612,9 +1612,6 @@ void competitionWrite(u32 address, u8 data);
 u8 competitionReadMCU(u32 address, u8 data);
 void competitionWriteMCU(u32 address, u8 data);
 
-// The hash of data as 64 lowercase hex digits.
-void sha256Hex(const u8* data, size_t size, char out[65]);
-
 // --- Pirate cartridges' protection chips and bank switches ---
 
 enum { PIRATE_LATCH = 1, PIRATE_TEKKEN2, PIRATE_20, PIRATE_LATCH_BANK, PIRATE_FIXED };

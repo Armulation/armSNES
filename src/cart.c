@@ -5,6 +5,7 @@
  * Ported from ares (ISC); see LICENSES/ISC-ares.txt. */
 #include "snes.h"
 #include "chips/sgb.h"
+#include "sha256.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -430,7 +431,7 @@ static const struct KnownCart* knownCart(void) {
 			continue;
 		}
 		if (!hash[0]) {
-			sha256Hex(rom, romSize, hash);
+			arqSha256Hex(rom, romSize, hash);
 		}
 		if (!strcmp(hash, knownCarts[n].sha256)) {
 			return &knownCarts[n];
