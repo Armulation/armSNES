@@ -113,11 +113,10 @@ add_executable(snesrun-dot EXCLUDE_FROM_ALL tests/snesrun.c)
 target_link_libraries(snesrun-dot arq_snes-dot)
 
 # The libretro core, with Arqulators' libretro pieces (core options, files, the composite filter).
-# zlib: an MSU-1 game's files read from the zip it came in. libm: the frontend's color video math.
-find_package(ZLIB REQUIRED)
-add_library(arq_snes_libretro SHARED libretro/libretro.c libretro/zip.c)
+# arqulators-zip: an MSU-1 game's files read from the zip it came in. libm: the frontend's color video math.
+add_library(arq_snes_libretro SHARED libretro/libretro.c)
 target_include_directories(arq_snes_libretro PRIVATE src)
-target_link_libraries(arq_snes_libretro arq_snes arqulators-libretro ZLIB::ZLIB m)
+target_link_libraries(arq_snes_libretro arq_snes arqulators-libretro arqulators-zip m)
 set_target_properties(arq_snes_libretro PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
 if(NOT APPLE AND NOT WIN32)
 	target_link_options(arq_snes_libretro PRIVATE -Wl,--version-script=${ARQULATORS_LINK_SCRIPT} -Wl,--no-undefined)
@@ -137,8 +136,8 @@ endif()
 option(ARQ_SNES_APP "Build arq_snes, the standalone SDL2 app" OFF)
 if(ARQ_SNES_APP)
 	arqulators_app(arq_snes-app DESCRIPTOR ${CMAKE_CURRENT_SOURCE_DIR}/app.cmake
-		SOURCES libretro/libretro.c libretro/zip.c app/hooks.c app/composite-gfx.c INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src
-		LIBS arq_snes arqulators-libretro ZLIB::ZLIB m)
+		SOURCES libretro/libretro.c app/hooks.c app/composite-gfx.c INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/src
+		LIBS arq_snes arqulators-libretro arqulators-zip m)
 	# Shader for the NTSC and PAL filter on the Vulkan and OpenGL drivers (app/composite-gfx.c).
 	if(ARQULATORS_APP_GFX)
 		arqulators_spirv(arq_snes-app ${CMAKE_CURRENT_SOURCE_DIR}/app/gfx/composite.frag)

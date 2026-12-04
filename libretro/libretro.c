@@ -8,7 +8,7 @@
 #include "files.h"
 #include "options.h"
 #include "chips/sgb.h"
-#include "zip.h"
+#include "inplace.h"
 #ifdef ARQ_SNES_HW
 #include "gpu.h"
 #endif
@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 #include <strings.h>
 #include <time.h>
 #if defined(__aarch64__)
@@ -2196,21 +2197,69 @@ static void setMemoryMaps(void) {
 	environment(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS, &achievements);
 }
 
-// An MSU-1 game's files in the zip it came in (zip.c).
+// An MSU-1 game's files in the zip it came in, read where they are (Arqulators' disc/inplace.h). A file
+// is found by its whole name in the zip, as the frontend gives it.
+struct MsuZipFile {
+	struct InPlace* archive;
+	struct InPlaceFile* file;
+	size_t size;
+};
+
+static int msuZipIndex(struct InPlace* archive, int (*match)(const char* name, size_t length, const void* with), const void* with) {
+	for (int index = 0; index < inPlaceCount(archive); index++) {
+		const char* name = inPlaceName(archive, index);
+		if (match(name, strlen(name), with)) {
+			return index;
+		}
+	}
+	return -1;
+}
+
+static int msuSameName(const char* name, size_t length, const void* with) {
+	return length == strlen(with) && !memcmp(name, with, length);
+}
+
 static void* msuZipOpen(const char* archive, const char* name, size_t* size) {
-	return zipOpen(archive, name, size);
+	struct InPlace* a = inPlaceOpen(archive);
+	if (!a) {
+		return NULL;
+	}
+	int index = msuZipIndex(a, msuSameName, name);
+	struct InPlaceFile* f = index < 0 ? NULL : inPlaceMember(a, index);
+	struct MsuZipFile* zip = f ? malloc(sizeof(*zip)) : NULL;
+	if (!zip) {
+		inPlaceClose(a);
+		return NULL;
+	}
+	inPlaceIndex(a);  // (points made ahead, so a track's loop point is reached at once)
+	*zip = (struct MsuZipFile) { a, f, (size_t) inPlaceFileSize(f) };
+	*size = zip->size;
+	return zip;
 }
 
 static size_t msuZipRead(void* file, size_t offset, u8* to, size_t bytes) {
-	return zipRead(file, offset, to, bytes);
+	struct MsuZipFile* zip = file;
+	if (offset >= zip->size) {
+		return 0;
+	}
+	bytes = bytes < zip->size - offset ? bytes : zip->size - offset;
+	return inPlaceFileRead(zip->file, (int64_t) offset, to, bytes) ? bytes : 0;
 }
 
 static void msuZipClose(void* file) {
-	zipClose(file);
+	struct MsuZipFile* zip = file;
+	inPlaceClose(zip->archive);
+	free(zip);
 }
 
 static int msuZipFind(const char* archive, int (*match)(const char* name, size_t length, const void* with), const void* with) {
-	return zipFind(archive, match, with);
+	struct InPlace* a = inPlaceOpen(archive);
+	if (!a) {
+		return 0;
+	}
+	int found = msuZipIndex(a, match, with) >= 0;
+	inPlaceClose(a);
+	return found;
 }
 
 // What every load ends with, once the cartridge and what is in its slots are in.
