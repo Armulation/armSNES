@@ -216,6 +216,20 @@ static void pack(int16_t* values, unsigned count, uint16_t* row) {
 	}
 }
 
+size_t compositeTables(int mode, bool pal, const int16_t** luma, const int16_t** chroma) {
+	if (built != mode * 2 + pal) {
+		build(mode, pal);
+	}
+	if (!pal) {
+		*luma = &ntscKernel[0][0][0][0];
+		*chroma = NULL;
+		return sizeof ntscKernel / sizeof(int16_t);
+	}
+	*luma = &palLuma[0][0][0][0][0];
+	*chroma = &palChroma[0][0][0][0][0];
+	return sizeof palLuma / sizeof(int16_t);
+}
+
 void compositeLine(int mode, bool pal, unsigned line, unsigned shift, const uint16_t* in, unsigned columns, bool hires,
                    uint16_t* out) {
 	if (built != mode * 2 + pal) {

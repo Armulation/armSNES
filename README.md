@@ -74,6 +74,7 @@ with Layer Selection or Channel Selection on.
 | Category | Option | Values (default first) |
 | --- | --- | --- |
 | System | Mode | Fast, Balanced, Exact |
+| | Renderer (from the next game started) | Software, OpenGL, Vulkan |
 | | Fast Mode Threads | All, Picture Only, Off |
 | | Frame Skip (Fast) | Off, Auto, 1 to 3 |
 | | SA-1 Recompiler (Fast, x86-64 and AArch64) | On, Off |
@@ -133,6 +134,14 @@ The NTSC/PAL Filter is arqNES's: the picture as a TV decoded the console's compo
 signal, three pixels to each of the console's, with its color fringes, blended dithering and blurred
 hi-res. Each line is given twice, the second darkened by the Scanlines option.
 
+Renderer OpenGL or Vulkan draws Fast mode's lines on the GPU, on the frontend's OpenGL context or
+Vulkan device, with the same picture as the CPU's: the CPU keeps the emulation and records each line's
+registers, and the GPU does the pixels (each BG layer and the sprites, then the screens mixed). The
+picture goes to the frontend with no copy through the CPU. HD Mode 7, Widescreen, the NTSC/PAL Filter
+and crosshairs are still drawn on the CPU and their picture uploaded; Balanced and Exact draw on the CPU
+as before. The compiled GPU programs are kept in `arqSNES/cache` in the system folder, so a game
+started again doesn't compile them again.
+
 Layer Selection and Channel Selection, at the end of Video and Audio, hide parts of the picture or
 switch off sound channels, to see or hear one on its own: for ripping graphics or music, or a closer
 look. Only what's shown and heard changes: the game plays on the same, so run-ahead and save states
@@ -144,7 +153,9 @@ aren't affected. A voice switched off keeps its echo, as the game's memory holds
     cmake --build build --target arq_snes_libretro
 
 This makes `arq_snes_libretro.so`; `libretro/arq_snes_libretro.info` goes in RetroArch's info
-directory. It builds for x86-64, 64-bit ARM and 32-bit ARM (ARMv7).
+directory. It builds for x86-64, 64-bit ARM and 32-bit ARM (ARMv7). The GPU renderer (Renderer
+OpenGL and Vulkan) needs the `arqulators` submodule (`git submodule update --init`) and a C++
+compiler; without the submodule the core builds without it.
 
 `snesrun` runs a game without a frontend (`build/snesrun game.sfc 600`), and `tools/ref/build.sh`
 builds `aresrun`, the same runner on unmodified ares, to compare against.

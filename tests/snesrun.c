@@ -7,6 +7,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#ifdef SNESRUN_GPU
+#include "../src/gpuppu.h"
+#include "gfx-host.h"
+#endif
 
 // snesrun game frames: runs a game with no frontend and says what came out.
 // env: FRAMELOG (a hash of every frame's canvas), AUDIOOUT (the sound, 16-bit stereo),
@@ -18,7 +22,9 @@
 //      CLEARRAM (RAM starts at 0), PIRATE=n (a pirate chip to try: 1 latch, 2 Tekken 2's, 3 the 20-in-1's, 4 the latch
 //      with its bank switch, 5 the four fixed bytes), BSPACK (a memory pack), SUFAMIA and SUFAMIB (Sufami Turbo cartridges), GAMEBOY (a Game Boy game for
 //      the Super Game Boy, with sgb1.boot.rom from SYSDIR),
-//      SAVEIN (the save RAM it starts with)
+//      SAVEIN (the save RAM it starts with), FASTGPU=gl or vk (draws Fast mode's lines on the GPU and reads
+//      them back into the canvas each frame, so the hashes are the GPU's; FASTGPUREAD=0 skips the readback,
+//      for timing), SNESRUN_SHADER_CACHE (a folder to keep the GPU's compiled programs in between runs)
 
 static FILE* frameLog;
 static FILE* audioOut;
@@ -67,7 +73,96 @@ void audioSample(s16 left, s16 right) {
 
 static u32 lastFrame;
 
+#ifdef SNESRUN_GPU
+// FASTGPU draws Fast mode's lines with gpuppu.c on a device of its own. The canvas's other rows (the
+// S-PPU's) are passed through, and the frame is read back into the canvas.
+static struct GfxHost gpuHost;
+static struct GfxOwnHost gpuOwn;
+static GfxDevice* gpuDevice;
+static struct GpuPpu* gpu;
+static GfxReadback* gpuReadback;
+static unsigned gpuColumn = 26;
+static unsigned long gpuLines;
+// The GPU's time for each frame's lines (uploads and the pass), if the GPU has timers.
+static GfxTimer* gpuTimer;
+static uint64_t gpuNs;
+static unsigned gpuTimed;
+
+static bool gpuLine(const struct FastPpuLine* line, unsigned row, unsigned column, bool vramChanged) {
+	gpuColumn = column;
+	return gpuPpuLine(gpu, row, line, vramChanged);
+}
+
+static bool gpuStart(bool vulkan) {
+	gpuOwn = (struct GfxOwnHost) { .vulkan = vulkan, .application = "snesrun", .cacheDirectory = getenv("SNESRUN_SHADER_CACHE") };
+	gpuHost = gfxOwnHost(&gpuOwn);
+	char error[256] = "";
+	gpuDevice = gpuHost.make(gpuHost.user, error, sizeof error);
+	gpu = gpuDevice ? gpuPpuCreate(gpuDevice, CANVAS_HEIGHT, error, sizeof error) : NULL;
+	gpuReadback = gpu ? gfxCreateReadback(gpuDevice, 512 * CANVAS_HEIGHT * 4) : NULL;
+	if (!gpuReadback) {
+		fprintf(stderr, "FASTGPU: %s\n", error[0] ? error : gfxError(gpuDevice));
+		return false;
+	}
+	fprintf(stderr, "FASTGPU: %s\n", gfxCaps(gpuDevice)->renderer);
+	gpuTimer = gfxCaps(gpuDevice)->timers ? gfxCreateTimer(gpuDevice) : NULL;
+	gpuPpuBegin(gpu);
+	ppuSetGpuSink(gpuLine);
+	return true;
+}
+
+static void gpuFrame(void) {
+	// Draw the rows up to the frame's last one on the GPU, as the core does, passing through the ones the
+	// S-PPU drew.
+	unsigned last = 0;
+	for (unsigned r = 0; r < CANVAS_HEIGHT; ++r) {
+		if (gpuPpuGiven(gpu, r)) {
+			++gpuLines;
+			last = r + 1;
+		}
+	}
+	for (unsigned r = 0; r < last; ++r) {
+		if (!gpuPpuGiven(gpu, r)) {
+			gpuPpuRow(gpu, r, &ppuCanvas[r * CANVAS_WIDTH + gpuColumn]);
+		}
+	}
+	if (!last) {
+		gpuPpuBegin(gpu);
+		return;
+	}
+	if (gpuTimer) {
+		gfxTimerStart(gpuDevice, gpuTimer);
+	}
+	GfxTexture* picture = gpuPpuDraw(gpu, last);
+	if (gpuTimer) {
+		gfxTimerStop(gpuDevice, gpuTimer);
+	}
+	// With FASTGPUREAD=0 the frame isn't read back, for timing, so the GPU stays busy the way a frontend's
+	// would. The hashes then only cover the CPU's rows.
+	static int read = -1;
+	if (read < 0) {
+		read = !getenv("FASTGPUREAD") || atoi(getenv("FASTGPUREAD")) != 0;
+	}
+	if (read) {
+		gfxReadTexture(gpuDevice, gpuReadback, picture, 0, 0, 256, (int) last);
+	}
+	const u32* drawn = read ? gfxReadbackWait(gpuDevice, gpuReadback) : NULL;
+	for (unsigned r = 0; drawn && r < last; ++r) {
+		memcpy(&ppuCanvas[r * CANVAS_WIDTH + gpuColumn], drawn + (size_t) r * 512, 512 * sizeof(u32));
+	}
+	gfxFlush(gpuDevice);
+	for (uint64_t ns; gpuTimer && gfxTimerTake(gpuDevice, gpuTimer, &ns); gpuNs += ns, ++gpuTimed) {
+	}
+	gpuPpuBegin(gpu);
+}
+#endif
+
 void videoFrame(const u32* canvas) {
+#ifdef SNESRUN_GPU
+	if (gpu) {
+		gpuFrame();
+	}
+#endif
 	if (locking) {
 		memcpy(lockPicture[lockKeep], canvas, CANVAS_WIDTH * rows * sizeof(u32));
 		if (lockKeep) {
@@ -379,6 +474,11 @@ int main(int argc, char** argv) {
 		fastPpuThreads(atoi(getenv("FASTRENDER")));
 	}
 	systemBalanced = getenv("BALANCED") != NULL || fastWanted;
+#ifdef SNESRUN_GPU
+	if (getenv("FASTGPU") && !gpuStart(!strcmp(getenv("FASTGPU"), "vk"))) {
+		return 1;
+	}
+#endif
 	// CHEAT=codes: cheat codes from the start.
 	if (getenv("CHEAT") && !cheatAdd(getenv("CHEAT"))) {
 		fprintf(stderr, "no cheat code in %s\n", getenv("CHEAT"));
@@ -517,6 +617,29 @@ int main(int argc, char** argv) {
 
 	printf("frames=%u seconds=%.3f fps=%.1f samples=%llu video=%016llx audio=%016llx\n", sys.frames, seconds,
 	       sys.frames / seconds, (unsigned long long) samples, (unsigned long long) lastHash, (unsigned long long) audioHash);
+#ifdef SNESRUN_GPU
+	if (gpu) {
+		unsigned long own, any;
+		gpuPpuCounts(gpu, &own, &any);
+		printf("FASTGPU: %lu rows drawn on the GPU (%lu by their mode's program, %lu by any mode's)", gpuLines, own, any);
+		double parts[3];
+		if (gpuPpuTimes(gpu, parts)) {
+			printf(", GPU ms a frame: uploads %.3f, layers %.3f, mix %.3f", parts[0], parts[1], parts[2]);
+		}
+		if (gpuTimed) {
+			printf(", %.3f ms a frame on the GPU (%u frames timed)", gpuNs / 1e6 / gpuTimed, gpuTimed);
+		}
+		printf("\n");
+		// Closed properly, so the shader cache is saved and GFX_CALL_TIMES' report printed.
+		ppuSetGpuSink(NULL);
+		if (gpuTimer) {
+			gfxDestroyTimer(gpuDevice, gpuTimer);
+		}
+		gfxDestroyReadback(gpuDevice, gpuReadback);
+		gpuPpuDestroy(gpu);
+		gpuHost.drop(gpuHost.user, gpuDevice);
+	}
+#endif
 	if (frameLog) {
 		fclose(frameLog);
 	}
