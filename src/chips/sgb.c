@@ -2,16 +2,16 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #include "sgb.h"
-#include "../../armgb/gb.h"
+#include "../../arq_gb/gb.h"
 
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
-// The Super Game Boy's Game Boy: armGB, armGBA's, with the ICD2 taking its JOYP and its lines.
+// The Super Game Boy's Game Boy: arqGB, arqGBA's, with the ICD2 taking its JOYP and its lines.
 
 static struct GB* gb;
-// The game, padded to a power of two, at least 32 KiB, as armGB banks it; and the boot ROM.
+// The game, padded to a power of two, at least 32 KiB, as arqGB banks it; and the boot ROM.
 static uint8_t* rom;
 static uint8_t* boot;
 
@@ -25,13 +25,13 @@ static void line(void* user, int ly, const uint16_t* shades) {
 	icdLine(ly, shades);
 }
 
-// The .rtc file, as armGBA lays it out (libretro/gb-armgb.c there):
+// The .rtc file, as arqGBA lays it out (libretro/gb-arq_gb.c there):
 // - 8 bytes: the Unix time the clock would have started from, gambatte-libretro's whole file;
 // - "aGBm", and the Unix time it was saved;
 // - an MBC3's registers at that time, 4 bytes each, seconds first, then the time again: what mGBA
 //   reads of its own file;
 // - the cycles into the second and the latched registers;
-// - armGBA's Clock Offset and what of it the clock couldn't take, kept as they were.
+// - arqGBA's Clock Offset and what of it the clock couldn't take, kept as they were.
 // A HuC3 chip's file has "aGBh" and the chip's whole state after the saved time.
 enum {
 	RTC_BASE = 0,
@@ -53,7 +53,7 @@ enum {
 	// A host clock before 2024 was never set, so it says nothing about the time the game was off.
 	SANE_TIME = 1704067200,
 };
-// The registers in the order armGB gives them (gbRtcGet), and the length of a second in its ticks.
+// The registers in the order arqGB gives them (gbRtcGet), and the length of a second in its ticks.
 enum { RTC_DH, RTC_DL, RTC_H, RTC_M, RTC_S, RTC_C, RTC_LATCHED };
 static unsigned long const RTC_SECOND = GB_RTC_SECOND;
 
@@ -267,7 +267,7 @@ void sgbRtcRead(void) {
 			r[i + RTC_LATCHED] = regs[9 + i];
 		}
 		r[RTC_C] = get32(regs + 5);
-		// armGBA keeps the offset where the newer layout has it.
+		// arqGBA keeps the offset where the newer layout has it.
 		unsigned long long const moved = get64(file + OLD_OFFSET);
 		memset(rtcFile + RTC_MOVED, 0, RTC_SIZE - RTC_MOVED);
 		put64(rtcFile + RTC_MOVED, moved);

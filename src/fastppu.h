@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 Magnominus
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
-#ifndef ARMSNES_FASTPPU_H
-#define ARMSNES_FASTPPU_H
+#ifndef ARQ_SNES_FASTPPU_H
+#define ARQ_SNES_FASTPPU_H
 
 #include <stdbool.h>
 #include <stdint.h>

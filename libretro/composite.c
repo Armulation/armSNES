@@ -6,7 +6,7 @@
 #include <math.h>
 #include <string.h>
 
-// The picture as a TV decodes the console's composite signal, after armNES's filter. The console
+// The picture as a TV decodes the console's composite signal, after arqNES's filter. The console
 // encodes each pixel's RGB as luma plus a color carrier, 12 samples to a cycle of the carrier: 8
 // samples a pixel on NTSC, 10 on PAL, half that for a hires pixel. The TV takes chroma with a filter
 // two carrier cycles long, and luma with a notch filter: the signal less its carrier band, which keeps

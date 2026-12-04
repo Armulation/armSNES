@@ -3,8 +3,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later
  * Ported from ares (ISC); see LICENSES/ISC-ares.txt. */
-#ifndef ARMSNES_SNES_H
-#define ARMSNES_SNES_H
+#ifndef ARQ_SNES_SNES_H
+#define ARQ_SNES_SNES_H
 
 #include <stdbool.h>
 #include <stddef.h>

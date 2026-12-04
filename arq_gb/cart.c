@@ -88,7 +88,7 @@ static uint8_t variantOf(const struct GB* gb) {
 		sum += rom[i];
 	}
 	// Vast Fame's logo, Soul Falchion's, an italic DIGI, two its games carry elsewhere, and one GGB-81's
-	// games carry too (armGBA's list).
+	// games carry too (arqGBA's list).
 	if (sum == 4844 || sum == 6127 || sum == 4406 || sum == 3209 || sum == 2981) {
 		return GB_VAST_FAME;
 	}
@@ -110,7 +110,7 @@ static uint8_t variantOf(const struct GB* gb) {
 	default:
 		break;
 	}
-	// Other logos of the same makers, by the sum of their bytes as hhugboy tells them (armGBA's list).
+	// Other logos of the same makers, by the sum of their bytes as hhugboy tells them (arqGBA's list).
 	// Their games end each bank in its number; a dump where that holds is one patched to run without
 	// the lock.
 	bool locked = rom[0x7FFF] != 0x01 || (gb->romSize > 0xBFFF && rom[0xBFFF] != 0x02);
@@ -125,12 +125,12 @@ static uint8_t variantOf(const struct GB* gb) {
 	default:
 		break;
 	}
-	// The Telefang pirate sold as Pokemon Jade, on a Li Cheng cartridge (armGBA's).
+	// The Telefang pirate sold as Pokemon Jade, on a Li Cheng cartridge (arqGBA's).
 	return crc32(rom + 0x100, 0x50) == 0x3EF5AFB2 ? GB_LI_CHENG : GB_PLAIN;
 }
 
 // Sintax's games end each bank in its number, with the bits in the lock's order. Where banks 2, 4 and 8
-// end in just those the dump runs without the lock (armGBA's rule: Emo Cheng DX, Luke Yingxiong Chuan 3).
+// end in just those the dump runs without the lock (arqGBA's rule: Emo Cheng DX, Luke Yingxiong Chuan 3).
 static bool sintaxLocked(const struct GB* gb) {
 	const uint8_t* rom = gb->rom;
 	if (rom[0x7FFF] <= 0x01) {
@@ -139,7 +139,7 @@ static bool sintaxLocked(const struct GB* gb) {
 	return gb->romSize < 9 * 0x4000u || rom[3 * 0x4000 - 1] != 2 || rom[5 * 0x4000 - 1] != 4 || rom[9 * 0x4000 - 1] != 8;
 }
 
-// NT's cartridges have no mark of their own; their games are told by their headers (armGBA's list, from
+// NT's cartridges have no mark of their own; their games are told by their headers (arqGBA's list, from
 // mGBA's), and Makon's by the licensee code it made up: the first few on the older kind, with a header
 // that says 256 KiB, the rest on the newer. 0 for none.
 static uint8_t ntMapper(const struct GB* gb) {
@@ -210,7 +210,7 @@ static bool isWisdomTree(const struct GB* gb) {
 	return false;
 }
 
-// Sachen's multicarts keep the logo where their scrambled address lines put it (armGBA's).
+// Sachen's multicarts keep the logo where their scrambled address lines put it (arqGBA's).
 static bool isSachen(const struct GB* gb) {
 	const uint8_t* rom = gb->rom;
 	return gb->romSize >= 0x200 && ((rom[0x104] == 0xCE && rom[0x144] == 0xED && rom[0x114] == 0x66)
@@ -261,7 +261,7 @@ static void romScramble(struct GBCart* cart) {
 	}
 }
 
-// Vast Fame (armGBA's, after hhugboy): how many reads the armed sequence answers.
+// Vast Fame (arqGBA's, after hhugboy): how many reads the armed sequence answers.
 static unsigned vastFameLength(const struct GBVastFame* vf) {
 	return (vf->at7000[0] & 7) >= 4 ? (vf->at7000[0] & 7) - 3 : 0;
 }
@@ -422,7 +422,7 @@ bool gbCartInit(struct GB* gb) {
 	}
 	romScramble(cart);
 	cart->vf.opened = cart->variant == GB_VAST_FAME && !vastFameMaybeGgb81(gb);
-	// Cartridges told by more than their header (armGBA's order): Wisdom Tree's, the variants above,
+	// Cartridges told by more than their header (arqGBA's order): Wisdom Tree's, the variants above,
 	// NT's, Sachen's, MMM01's.
 	cart->romBanks = (uint32_t) (gb->romSize / 0x4000) ? (uint32_t) (gb->romSize / 0x4000) : 1;
 	uint8_t special = gb->megaDuck ? GB_MEGADUCK : cart->variant != GB_PLAIN ? GB_MBC5 : isWisdomTree(gb) ? GB_WISDOM_TREE : ntMapper(gb) ? ntMapper(gb)
@@ -491,7 +491,7 @@ bool gbCartInit(struct GB* gb) {
 	cart->hasBattery = type == 0x03 || type == 0x06 || type == 0x09 || type == 0x0D || type == 0x0F || type == 0x10 || type == 0x13 ||
 	                   type == 0x1B || type == 0x1E || type == 0xFC || type == 0xFE || type == 0xFF;
 	cart->ramSize = header[0x149] < 6 ? ramSizes[header[0x149]] : 0;
-	// armGBA's guesses for headers that don't hold: no mapper over more than 32 KiB, or HuC1 with a ROM
+	// arqGBA's guesses for headers that don't hold: no mapper over more than 32 KiB, or HuC1 with a ROM
 	// size that is none (unlicensed multicarts), is the commonest mapper, though not the Doctor GB flash
 	// cartridge's menu, whose hardware is its own.
 	unsigned banks = cart->romBanks < 2 ? 2 : cart->romBanks;
